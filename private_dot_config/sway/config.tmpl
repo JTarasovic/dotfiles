@@ -1,0 +1,240 @@
+# sway config — ported from ~/.config/i3/config
+#
+# Started by uwsm (see ~/.config/uwsm/env). Autostart apps live in
+# ~/.config/autostart and run as systemd units once graphical-session.target
+# is reached; long-running helpers are user units under ~/.config/systemd/user.
+
+set $mod Mod4
+
+set $fonts pango:{{ .nerd_font }} {{ .font_size }}
+font $fonts
+
+# Tell uwsm the compositor is up: exports WAYLAND_DISPLAY etc. to the systemd
+# user manager / D-Bus activation env and lets graphical-session.target start.
+# (Replaces /etc/sway/config.d/50-systemd-user.conf, which uwsm can't clean up.)
+exec exec uwsm finalize SWAYSOCK I3SOCK XCURSOR_SIZE XCURSOR_THEME
+
+### Input / output
+
+input type:keyboard {
+    xkb_layout  us
+    xkb_model   pc104+inet
+    xkb_options caps:escape
+    xkb_numlock enabled
+}
+
+seat seat0 xcursor_theme Adwaita 24
+
+output * bg {{ .colors.nord0 }} solid_color
+
+### Keybindings
+
+# Audio (PipeWire via pipewire-pulse)
+bindsym XF86AudioRaiseVolume    exec pactl set-sink-volume  @DEFAULT_SINK@ +5%
+bindsym XF86AudioLowerVolume    exec pactl set-sink-volume  @DEFAULT_SINK@ -5%
+bindsym XF86AudioMute           exec pactl set-sink-mute    @DEFAULT_SINK@ toggle
+bindsym XF86AudioMicMute        exec pactl set-source-mute  @DEFAULT_SOURCE@ toggle
+bindsym XF86AudioPlay           exec playerctl play-pause
+bindsym XF86AudioStop           exec playerctl stop
+bindsym XF86AudioNext           exec playerctl next
+bindsym XF86AudioPrev           exec playerctl previous
+
+# power menu
+bindsym $mod+Pause exec "$HOME/.local/bin/powermenu"
+
+# Use Mouse+$mod to drag floating windows to their wanted position
+floating_modifier $mod normal
+
+# start a terminal
+bindsym $mod+Return exec uwsm app -- alacritty
+
+# move to urgent
+bindsym $mod+grave [urgent=latest] focus
+
+# kill focused window
+bindsym $mod+q kill
+
+{{ if lookPath "rofi" -}}
+bindsym $mod+space exec rofi -show combi -run-command "uwsm app -- {cmd}"
+{{- else -}}
+# rofi not found; no launcher bound
+{{- end }}
+
+{{ if and (lookPath "grim") (lookPath "slurp") -}}
+{{ $scrots_dir := joinPath (output "xdg-user-dir" "PICTURES" | trim) "scrots" -}}
+# screenshot: selection -> satty (annotate/save/copy), full screen -> file
+{{ if lookPath "satty" -}}
+bindsym Print exec grim -g "$(slurp)" - | satty --filename -
+{{- else -}}
+bindsym Print exec grim -g "$(slurp)" - | wl-copy
+{{- end }}
+bindsym Shift+Print exec mkdir -p {{ $scrots_dir | quote }} && grim {{ $scrots_dir | quote }}/$(date +%Y%m%d-%H%M%S).png
+{{- else -}}
+# grim/slurp not found; screenshot bindings omitted
+{{- end }}
+
+# change focus
+bindsym $mod+h focus left
+bindsym $mod+j focus down
+bindsym $mod+k focus up
+bindsym $mod+l focus right
+
+# move focused window
+bindsym $mod+Shift+h move left
+bindsym $mod+Shift+j move down
+bindsym $mod+Shift+k move up
+bindsym $mod+Shift+l move right
+
+# split in horizontal orientation
+bindsym $mod+Mod1+h split h
+
+# split in vertical orientation
+bindsym $mod+Mod1+v split v
+
+# enter fullscreen mode for the focused container
+bindsym $mod+f fullscreen toggle
+
+# change container layout (stacked, tabbed, toggle split)
+bindsym $mod+s layout stacking
+bindsym $mod+w layout tabbed
+bindsym $mod+e layout toggle split
+
+# focus the parent container
+bindsym $mod+a focus parent
+
+hide_edge_borders smart
+workspace_auto_back_and_forth yes
+
+### Workspaces
+
+set $ws1 "1:"
+set $ws2 "2:"
+set $ws3 "3:"
+set $ws4 "4"
+set $ws5 "5"
+set $ws6 "6"
+set $ws7 "7:󰄀"
+set $ws8 "8:󰇮"
+set $ws9 "9:󰍦"
+set $ws10 "10:"
+
+# switch to workspace
+bindsym $mod+1 workspace number $ws1
+bindsym $mod+2 workspace number $ws2
+bindsym $mod+3 workspace number $ws3
+bindsym $mod+4 workspace number $ws4
+bindsym $mod+5 workspace number $ws5
+bindsym $mod+6 workspace number $ws6
+bindsym $mod+7 workspace number $ws7
+bindsym $mod+8 workspace number $ws8
+bindsym $mod+9 workspace number $ws9
+bindsym $mod+0 workspace number $ws10
+
+# move focused container to workspace
+bindsym $mod+Shift+1 move container to workspace number $ws1
+bindsym $mod+Shift+2 move container to workspace number $ws2
+bindsym $mod+Shift+3 move container to workspace number $ws3
+bindsym $mod+Shift+4 move container to workspace number $ws4
+bindsym $mod+Shift+5 move container to workspace number $ws5
+bindsym $mod+Shift+6 move container to workspace number $ws6
+bindsym $mod+Shift+7 move container to workspace number $ws7
+bindsym $mod+Shift+8 move container to workspace number $ws8
+bindsym $mod+Shift+9 move container to workspace number $ws9
+bindsym $mod+Shift+0 move container to workspace number $ws10
+
+### Window rules
+# app_id matches native Wayland windows; class/window_role/window_type only
+# match XWayland windows. Confirm app_ids with: swaymsg -t get_tree
+
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="bubble"] floating enable
+for_window [window_role="task_dialog"] floating enable
+for_window [window_role="Preferences"] floating enable
+for_window [window_type="dialog"] floating enable
+for_window [window_type="menu"] floating enable
+for_window [app_id="(?i)zoom"] floating enable
+for_window [class="(?i)zoom"] floating enable
+for_window [class="bi-int-test"] floating enable
+for_window [class="xfreerdp"] floating enable
+for_window [app_id="(?i)freerdp"] floating enable
+for_window [app_id="com.gabm.satty"] floating enable
+
+assign [app_id="^firefox(developeredition|-developer-edition)$"]   $ws1
+assign [class="^firefoxdeveloperedition$"]                         $ws1
+assign [app_id="^firefox$"]                                        $ws2
+assign [class="^firefox$"]                                         $ws2
+assign [class="xfreerdp"]                                          $ws6
+assign [app_id="(?i)freerdp"]                                      $ws6
+assign [title="(?i)zoom"]                                          $ws7
+assign [app_id="(?i)^chromium"]                                    $ws7
+assign [class="Chromium"]                                          $ws7
+assign [app_id="(?i)org.gnome.Evolution"]                          $ws8
+assign [class="(?i)org.gnome.Evolution"]                           $ws8
+assign [app_id="(?i)^slack$"]                                      $ws9
+assign [class="(?i)^slack$"]                                       $ws9
+assign [app_id="(?i)^element$"]                                    $ws9
+assign [class="(?i)^element$"]                                     $ws9
+# assign (not for_window): sway re-runs for_window rules on every title change,
+# so Spotify got yanked back to ws10 each time the track changed.
+assign [app_id="(?i)^spotify$"]                                    $ws10
+assign [class="Spotify"]                                           $ws10
+
+### Session
+
+# reload the configuration file (sway has no in-place restart)
+bindsym $mod+Shift+c reload
+# exit: stop the uwsm session so units and app scopes are torn down cleanly
+bindsym $mod+Shift+e exec swaynag -t warning -m 'Exit sway? This ends your Wayland session.' -B 'Yes, exit sway' 'uwsm stop'
+
+# resize window (you can also use the mouse for that)
+mode "resize" {
+        bindsym j resize shrink width 10 px or 10 ppt
+        bindsym k resize grow height 10 px or 10 ppt
+        bindsym l resize shrink height 10 px or 10 ppt
+        bindsym semicolon resize grow width 10 px or 10 ppt
+
+        # same bindings, but for the arrow keys
+        bindsym Left resize shrink width 10 px or 10 ppt
+        bindsym Down resize grow height 10 px or 10 ppt
+        bindsym Up resize shrink height 10 px or 10 ppt
+        bindsym Right resize grow width 10 px or 10 ppt
+
+        # back to normal: Enter or Escape or $mod+r
+        bindsym Return mode "default"
+        bindsym Escape mode "default"
+        bindsym $mod+r mode "default"
+}
+
+bindsym $mod+r mode "resize"
+
+### Colours (Nord, from .chezmoidata/colors.toml)
+
+set $base00 {{ .colors.nord0 }}
+set $base01 {{ .colors.nord1 }}
+set $base02 {{ .colors.nord2 }}
+set $base03 {{ .colors.nord3 }}
+set $base04 {{ .colors.nord4 }}
+set $base05 {{ .colors.nord5 }}
+set $base06 {{ .colors.nord6 }}
+set $base07 {{ .colors.nord7 }}
+set $base08 {{ .colors.nord8 }}
+set $base09 {{ .colors.nord9 }}
+set $base0A {{ .colors.nord10 }}
+set $base0B {{ .colors.nord11 }}
+set $base0C {{ .colors.nord12 }}
+set $base0D {{ .colors.nord13 }}
+set $base0E {{ .colors.nord14 }}
+set $base0F {{ .colors.nord15 }}
+
+# Property Name         Border      Background  Text        Indicator   Child Border
+client.focused          $base05     $base04     $base00     $base04     $base07
+client.focused_inactive $base01     $base01     $base05     $base03     $base01
+client.unfocused        $base01     $base00     $base05     $base01     $base01
+client.urgent           $base08     $base08     $base00     $base08     $base08
+client.placeholder      $base00     $base00     $base05     $base00     $base00
+
+### Bar
+# Waybar (top + bottom, ~/.config/waybar) runs as waybar.service, started with
+# graphical-session.target; no swaybar.
+
+# vi: ft=swayconfig

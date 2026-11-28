@@ -1,0 +1,14 @@
+{{- /*
+  XDG autostart entry, sway sessions only. systemd-xdg-autostart-generator turns
+  it into an app-*@autostart.service unit once uwsm reaches graphical-session.target.
+  Renders empty (so chezmoi skips the file) when .prog isn't on PATH.
+  Args (dict): name, prog, exec
+*/ -}}
+{{- if lookPath .prog -}}
+[Desktop Entry]
+Type=Application
+Name={{ .name }}
+Exec={{ .exec }}
+OnlyShowIn=sway;
+X-GNOME-Autostart-enabled=true
+{{ end -}}

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=xfce-polkit
+# Disabled: replaced in the sway/PipeWire setup (soteria, wiremix, pipewire-pulse).
+Hidden=true

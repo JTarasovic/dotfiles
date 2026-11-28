@@ -3,7 +3,7 @@ Description=kube config file watcher
 
 [Path] 
 PathChanged=%h/.kube
-Unit=signal-i3status-rs@1.service
+Unit=signal-status-bars@1.service
 
 [Install]
 WantedBy=default.target

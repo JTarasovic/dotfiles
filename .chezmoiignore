@@ -10,19 +10,33 @@ plug.vim
 tool-versions
 
 {{ if (eq .chezmoi.os "darwin") }}
+.config/autostart/
 .config/dunst/
+.config/freerdp/
+.config/flameshot/
+.config/gtk-3.0/
+.config/gtk-4.0/
 .config/i3/
 .config/i3status-rust/
 .config/rofi/
+.config/satty/
+.config/sway/
+.config/swaylock/
 .config/systemd/
+.config/uwsm/
+.config/waybar/
+.config/xdg-desktop-portal/
 # figure out for osx
 .config/Yubico
 
 .local/bin/browser*
 .local/bin/kubectl*
-.local/bin/launch_i3_terminals
+.local/bin/donezo
+.local/bin/launch-i3-terminals
+.local/bin/launch-terminals
 .local/bin/powermenu
-.local/bin/reload_status_bars
+.local/bin/rdp-dual.sh
+.local/bin/reload-status-bars
 .local/bin/rofi-power-menu
 .local/bin/vpn
 .local/share/applications

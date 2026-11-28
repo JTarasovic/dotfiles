@@ -1,0 +1,24 @@
+{{- /* swaylock colours take RRGGBB without the leading '#' */ -}}
+color={{ trimPrefix "#" .colors.nord0 }}
+font={{ .nerd_font }}
+indicator-radius=100
+indicator-thickness=10
+show-failed-attempts
+ignore-empty-password
+
+inside-color={{ trimPrefix "#" .colors.nord1 }}
+inside-clear-color={{ trimPrefix "#" .colors.nord1 }}
+inside-ver-color={{ trimPrefix "#" .colors.nord10 }}
+inside-wrong-color={{ trimPrefix "#" .colors.nord11 }}
+ring-color={{ trimPrefix "#" .colors.nord3 }}
+ring-clear-color={{ trimPrefix "#" .colors.nord13 }}
+ring-ver-color={{ trimPrefix "#" .colors.nord8 }}
+ring-wrong-color={{ trimPrefix "#" .colors.nord11 }}
+key-hl-color={{ trimPrefix "#" .colors.nord8 }}
+bs-hl-color={{ trimPrefix "#" .colors.nord12 }}
+line-color=00000000
+separator-color=00000000
+text-color={{ trimPrefix "#" .colors.nord6 }}
+text-clear-color={{ trimPrefix "#" .colors.nord6 }}
+text-ver-color={{ trimPrefix "#" .colors.nord6 }}
+text-wrong-color={{ trimPrefix "#" .colors.nord6 }}

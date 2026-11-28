@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+#
+# Waybar custom module: current weather from OpenWeatherMap.
+# usage: OWM_API_KEY=... weather CITY_ID
+
+set -euo pipefail
+
+city=${1:?usage: weather CITY_ID}
+url="https://api.openweathermap.org/data/2.5/weather?id=${city}&units=imperial&appid=${OWM_API_KEY:?}"
+
+if ! data=$(curl -fsS --max-time 10 "$url"); then
+    jq -nc '{text: "󰖐 ?", tooltip: "weather unavailable", class: "error"}'
+    exit 0
+fi
+
+jq -c '
+    .weather[0] as $w
+    | ($w.icon | endswith("n")) as $night
+    | {
+        Clear: (if $night then "󰖔" else "󰖙" end),
+        Clouds: (if $w.id == 801 then "󰖕" else "󰖐" end),
+        Rain: "󰖗", Drizzle: "󰖗", Thunderstorm: "󰖓", Snow: "󰖘"
+      }[$w.main] // "󰖑" as $icon
+    | {
+        text: "\($icon) \($w.main) \(.main.temp | round)°",
+        tooltip: "\(.name): \($w.description)\nfeels like \(.main.feels_like | round)°, humidity \(.main.humidity)%\nwind \(.wind.speed | round) mph",
+        class: ($w.main | ascii_downcase)
+      }
+' <<< "$data"

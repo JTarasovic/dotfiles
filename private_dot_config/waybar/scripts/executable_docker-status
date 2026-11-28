@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#
+# Waybar custom module: container/image tallies for one docker daemon.
+# usage: docker-status SOCKET_PATH   (prints nothing if the daemon is down)
+
+set -euo pipefail
+
+sock=${1:?usage: docker-status SOCKET_PATH}
+[[ -S $sock ]] || exit 0
+
+info=$(docker -H "unix://$sock" info --format '{{json .}}' 2> /dev/null) || exit 0
+
+jq -c --arg sock "$sock" '{
+    text: "󰡨 T:\(.Containers) R:\(.ContainersRunning) S:\(.ContainersStopped) P:\(.ContainersPaused) I:\(.Images)",
+    tooltip: "\(if .SecurityOptions | any(test("rootless")) then "rootless" else "rootful" end) docker: \($sock)"
+}' <<< "$info"

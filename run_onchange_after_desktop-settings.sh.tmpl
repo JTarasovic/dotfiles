@@ -1,0 +1,34 @@
+{{ if eq .chezmoi.os "linux" -}}
+#!/usr/bin/env bash
+#
+# GTK/GNOME desktop settings as code (replaces lxappearance output) and default
+# applications. Re-runs whenever this file's rendered content changes.
+
+set -euo pipefail
+
+if command -v gsettings >/dev/null; then
+    iface=org.gnome.desktop.interface
+    gsettings set $iface gtk-theme 'adw-gtk3-dark'
+    gsettings set $iface color-scheme 'prefer-dark'
+    gsettings set $iface icon-theme 'Adwaita'
+    gsettings set $iface cursor-theme 'Adwaita'
+    gsettings set $iface cursor-size 24
+    gsettings set $iface font-name '{{ .ui_font }} {{ .font_size }}'
+    gsettings set $iface monospace-font-name '{{ .nerd_font }} {{ .font_size }}'
+fi
+
+if command -v xdg-mime >/dev/null; then
+    set_default() {
+        local desktop=$1
+        shift
+        [[ -e /usr/share/applications/$desktop ]] || return 0
+        xdg-mime default "$desktop" "$@"
+    }
+
+    set_default org.gnome.Papers.desktop application/pdf
+    set_default org.gnome.Loupe.desktop image/png image/jpeg image/gif image/webp image/svg+xml image/bmp image/tiff
+    set_default org.gnome.Nautilus.desktop inode/directory
+    set_default org.gnome.FileRoller.desktop application/zip application/x-tar application/x-compressed-tar application/x-7z-compressed
+    set_default mpv.desktop video/mp4 video/x-matroska video/webm audio/mpeg audio/flac
+fi
+{{ end -}}

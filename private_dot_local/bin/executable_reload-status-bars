@@ -1,3 +1,4 @@
 #!/bin/sh
 
-pkill --signal "SIGUSR2" "i3status-rs"
+# waybar.service reloads its config on SIGUSR2 (ExecReload).
+exec systemctl --user reload waybar.service

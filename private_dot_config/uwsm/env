@@ -1,0 +1,8 @@
+# Sourced by uwsm (POSIX sh) and exported to the systemd user manager before
+# the compositor starts. uwsm sets XDG_CURRENT_DESKTOP / XDG_SESSION_TYPE itself.
+
+# Leftover Qt apps (e.g. polychromatic) follow the GTK theme and use GTK dialogs.
+export QT_QPA_PLATFORMTHEME=gtk3
+
+export XCURSOR_THEME=Adwaita
+export XCURSOR_SIZE=24

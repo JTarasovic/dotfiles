@@ -1,9 +1,9 @@
 configuration {
 	modi: "combi,calc";
-	font: "{{ .nerd_font }} 13";
+	font: "{{ .nerd_font }} {{ add .font_size 1 }}";
 	show-icons: true;
 	terminal: "alacritty";
-	icon-theme: "Arc";
+	icon-theme: "Adwaita";
 	combi-modi: "drun,run,window,ssh";
 	matching: "fuzzy";
     timeout {

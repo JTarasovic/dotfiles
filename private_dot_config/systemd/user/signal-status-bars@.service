@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh status bar block %i (SIGRTMIN+%i to waybar)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --user kill --kill-whom=main --signal=SIGRTMIN+%i waybar.service
+
+# vi: ft=systemd

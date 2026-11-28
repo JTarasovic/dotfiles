@@ -24,7 +24,7 @@ new_default_pos=$(((default_pos + 1) % ${#sinks[@]}))
 new_default_sink=${sinks[$new_default_pos]}
 
 # Update the DEFAULT_SINK
-pacmd set-default-sink "$new_default_sink"
+pactl set-default-sink "$new_default_sink"
 
 # Move all current playing streams to the new DEFAULT_SINK
 while read -r id _; do

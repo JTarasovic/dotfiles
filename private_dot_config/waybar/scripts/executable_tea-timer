@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+#
+# Waybar custom module: tea timer (port of the i3status-rust tea_timer block).
+#   scroll up/down  adjust the duration by a minute (while idle)
+#   click           start / cancel
+# usage: tea-timer [status|up|down|toggle]
+
+set -euo pipefail
+
+state=${XDG_RUNTIME_DIR:-/tmp}/waybar-tea-timer
+step=60
+
+duration=0
+end=0
+if [[ -r $state ]]; then
+    read -r duration end < "$state" || true
+fi
+now=$(date +%s)
+
+save() { echo "$duration $end" > "$state"; }
+
+finish() {
+    end=0
+    save
+    dunstify -a "Tea Timer" -u critical "Timer finished!" || true
+    espeak '[[_::_::_::]] timer finished' > /dev/null 2>&1 &
+}
+
+case "${1:-status}" in
+    up)
+        ((end == 0)) && duration=$((duration + step))
+        save
+        ;;
+    down)
+        ((end == 0 && duration >= step)) && duration=$((duration - step))
+        save
+        ;;
+    toggle)
+        if ((end > 0)); then
+            end=0
+        elif ((duration > 0)); then
+            end=$((now + duration))
+        fi
+        save
+        ;;
+esac
+
+if ((end > 0)); then
+    remaining=$((end - now))
+    if ((remaining <= 0)); then
+        finish
+        remaining=0
+    fi
+fi
+
+fmt() { printf '%d:%02d' $(($1 / 60)) $(($1 % 60)); }
+
+if ((end > 0)); then
+    printf '{"text": "󰔛 %s", "class": "running", "tooltip": "click to cancel"}\n' "$(fmt "$remaining")"
+elif ((duration > 0)); then
+    printf '{"text": "󰔛 %s", "class": "set", "tooltip": "click to start, scroll to adjust"}\n' "$(fmt "$duration")"
+else
+    printf '{"text": "󰔛", "class": "idle", "tooltip": "scroll up to set a tea timer"}\n'
+fi

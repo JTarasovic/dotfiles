@@ -1,0 +1,295 @@
+// Waybar — two bars replacing swaybar + i3status-rust. Colours/fonts: style.css
+// (generated from .chezmoidata). Scripts: ~/.config/waybar/scripts.
+{{- $bin := joinPath .chezmoi.homeDir ".local" "bin" }}
+{{- $scripts := joinPath .chezmoi.homeDir ".config" "waybar" "scripts" }}
+{{- $helpers := joinPath .chezmoi.sourceDir "helpers" }}
+{{- $nvmeRoot := output "sh" (joinPath $helpers "hwmon-dir.sh") "nvme" "0000:04:00.0" | trim }}
+{{- $nvmeHome := output "sh" (joinPath $helpers "hwmon-dir.sh") "nvme" "0000:01:00.0" | trim }}
+{{- $k10temp := output "sh" (joinPath $helpers "hwmon-dir.sh") "k10temp" | trim }}
+{{- $amdgpu := output "sh" (joinPath $helpers "hwmon-dir.sh") "amdgpu" | trim }}
+{{- $iwlwifi := output "sh" (joinPath $helpers "hwmon-dir.sh") "iwlwifi" | trim }}
+{{- $rootless := output (joinPath $helpers "docker-sock-exists.sh") | trim }}
+[
+  {
+    "name": "top",
+    "position": "top",
+    "layer": "top",
+    "spacing": 0,
+    "modules-left": ["sway/workspaces", "sway/mode"],
+    "modules-right": [
+      "custom/kernel",
+      "custom/kube",
+      "mpris",
+      "pulseaudio",
+      "pulseaudio#mic",
+      "custom/weather",
+      "clock",
+      "custom/tea",
+      "custom/browser",
+      "privacy",
+      "custom/notify",
+      "custom/power",
+      "tray"
+    ],
+
+    "sway/workspaces": {
+      "format": "{name}",
+      "disable-scroll": true
+    },
+    "sway/mode": { "format": "{}" },
+
+    "custom/kernel": {
+      "exec": "uname -r",
+      "interval": "once",
+      "format": "󰌽 {}",
+      "tooltip": false
+    },
+    "custom/kube": {
+      "exec": "{{ joinPath $bin "current-context" }}",
+      "interval": "once",
+      "signal": 1,
+      "tooltip": false
+    },
+    "mpris": {
+      "format": "{player_icon} {dynamic}",
+      "format-paused": "{status_icon} {dynamic}",
+      "format-stopped": "",
+      "dynamic-len": 75,
+      "dynamic-order": ["title", "artist"],
+      "player-icons": { "default": "󰝚", "spotify": "󰓇" },
+      "status-icons": { "paused": "󰏤" }
+    },
+    "pulseaudio": {
+      "format": "{icon} {volume}%",
+      "format-muted": "󰝟 {volume}%",
+      "format-icons": {
+        "alsa_output.usb-Schiit_Audio_I_m_Fulla_Schiit-00.analog-stereo": "󰋋",
+        "alsa_output.pci-0000_0e_00.4.analog-stereo": "󰋋",
+        "alsa_output.pci-0000_0c_00.1.hdmi-stereo-extra3": "󰓃",
+        "headphone": "󰋋",
+        "headset": "󰥰",
+        "hdmi": "󰓃",
+        "default": ["󰕿", "󰖀", "󰕾"]
+      },
+      "on-click": "{{ joinPath $bin "toggle_sinks" }}",
+      "on-click-middle": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
+      "on-click-right": "uwsm app -- pavucontrol",
+      "tooltip-format": "{desc}"
+    },
+    "pulseaudio#mic": {
+      "format": "{format_source}",
+      "format-source": "󰍬 {volume}%",
+      "format-source-muted": "󰍭 {volume}%",
+      "on-click": "{{ joinPath $bin "reset_source_volume" }}",
+      "on-click-middle": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
+      "on-scroll-up": "pactl set-source-volume @DEFAULT_SOURCE@ +5%",
+      "on-scroll-down": "pactl set-source-volume @DEFAULT_SOURCE@ -5%",
+      "tooltip": false
+    },
+    "custom/weather": {
+      "exec": "OWM_API_KEY={{ .openweathermap.api_key }} {{ joinPath $scripts "weather" }} 4377664",
+      "return-type": "json",
+      "interval": 900,
+      "on-click": "uwsm app -- firefox-developer-edition --new-tab https://openweathermap.org/city/4377664"
+    },
+    "clock": {
+      "format": "󰥔 {:%a %b %d %R}",
+      "format-alt": "󰥔 {:%R}",
+      "interval": 60,
+      "tooltip-format": "<tt>{calendar}</tt>"
+    },
+    "custom/tea": {
+      "exec": "{{ joinPath $scripts "tea-timer" }}",
+      "return-type": "json",
+      "interval": 1,
+      "on-click": "{{ joinPath $scripts "tea-timer" }} toggle",
+      "on-scroll-up": "{{ joinPath $scripts "tea-timer" }} up",
+      "on-scroll-down": "{{ joinPath $scripts "tea-timer" }} down"
+    },
+    "custom/browser": {
+      "exec": "{{ joinPath $bin "browsers" }} GET",
+      "interval": "once",
+      "signal": 2,
+      "on-click": "{{ joinPath $bin "browsers" }} CYCLE",
+      "tooltip": false
+    },
+    "privacy": {
+      "icon-size": 14,
+      "modules": [{ "type": "screenshare" }, { "type": "audio-in" }]
+    },
+    "custom/notify": {
+      "exec": "{{ joinPath $scripts "dunst-status" }}",
+      "return-type": "json",
+      "interval": 5,
+      "on-click": "dunstctl set-paused toggle",
+      "on-click-right": "dunstctl history-pop"
+    },
+    "custom/power": {
+      "format": "󰐥",
+      "on-click": "{{ joinPath $bin "powermenu" }}",
+      "tooltip": false
+    },
+    "tray": {
+      "icon-size": 18,
+      "spacing": 8
+    }
+  },
+  {
+    "name": "bottom",
+    "position": "bottom",
+    "layer": "top",
+    "spacing": 0,
+    "modules-left": [],
+    "modules-right": [
+      "bluetooth",
+      "disk#root",
+      "custom/docker",
+      {{- if $nvmeRoot }}
+      "temperature#nvme-root",
+      {{- end }}
+      "disk#home",
+      {{- if $rootless }}
+      "custom/docker-rootless",
+      {{- end }}
+      {{- if $nvmeHome }}
+      "temperature#nvme-home",
+      {{- end }}
+      "memory",
+      "network",
+      {{- if $iwlwifi }}
+      "temperature#wifi",
+      {{- end }}
+      "custom/gpu",
+      {{- if $amdgpu }}
+      "temperature#gpu",
+      {{- end }}
+      "custom/load",
+      "cpu"
+      {{- if $k10temp }},
+      "temperature#cpu"
+      {{- end }}
+    ],
+
+    "bluetooth": {
+      "format": "󰂯",
+      "format-off": "󰂲",
+      "format-disabled": "󰂲",
+      "format-connected": "󰂱 {device_alias}",
+      "format-connected-battery": "󰂱 {device_alias} {device_battery_percentage}%",
+      "format-device-preference": ["Bose NC 700 Headphones", "PX7 Bowers & Wilkins", "LIFT"],
+      "tooltip-format": "{controller_alias}: {status}",
+      "tooltip-format-connected": "{device_enumerate}",
+      "tooltip-format-enumerate-connected": "{device_alias}",
+      "tooltip-format-enumerate-connected-battery": "{device_alias} {device_battery_percentage}%",
+      "on-click": "uwsm app -- alacritty -e bluetui"
+    },
+    "disk#root": {
+      "paths": ["/"],
+      "format": "󰋊 / {free}",
+      "interval": 120,
+      "states": { "warning": 85, "critical": 95 }
+    },
+    "disk#home": {
+      "paths": ["/home"],
+      "format": "󰋊 ~ {free}",
+      "interval": 120,
+      "states": { "warning": 85, "critical": 95 }
+    },
+    "custom/docker": {
+      "exec": "{{ joinPath $scripts "docker-status" }} /var/run/docker.sock",
+      "return-type": "json",
+      "interval": 60
+    },
+    {{- if $rootless }}
+    "custom/docker-rootless": {
+      "exec": "{{ joinPath $scripts "docker-status" }} {{ $rootless }}",
+      "return-type": "json",
+      "interval": 60
+    },
+    {{- end }}
+    {{- if $nvmeRoot }}
+    "temperature#nvme-root": {
+      "hwmon-path-abs": "{{ $nvmeRoot }}",
+      "input-filename": "temp1_input",
+      "format": "󰔏 / {temperatureC}°",
+      "warning-threshold": 60,
+      "critical-threshold": 70,
+      "interval": 5,
+      "tooltip": false
+    },
+    {{- end }}
+    {{- if $nvmeHome }}
+    "temperature#nvme-home": {
+      "hwmon-path-abs": "{{ $nvmeHome }}",
+      "input-filename": "temp1_input",
+      "format": "󰔏 ~ {temperatureC}°",
+      "warning-threshold": 60,
+      "critical-threshold": 70,
+      "interval": 5,
+      "tooltip": false
+    },
+    {{- end }}
+    "memory": {
+      "format": "󰍛 {avail:0.1f}G",
+      "format-alt": "󰍛 swap {swapAvail:0.1f}G",
+      "interval": 5,
+      "states": { "warning": 85, "critical": 95 },
+      "tooltip-format": "{used:0.1f}G / {total:0.1f}G used"
+    },
+    "network": {
+      "format": "󰇚 {bandwidthDownBytes} 󰕒 {bandwidthUpBytes}",
+      "format-disconnected": "󰖪",
+      "interval": 5,
+      "tooltip-format": "{ifname} {ipaddr}"
+    },
+    {{- if $iwlwifi }}
+    "temperature#wifi": {
+      "hwmon-path-abs": "{{ $iwlwifi }}",
+      "input-filename": "temp1_input",
+      "format": "󰖩 {temperatureC}°",
+      "warning-threshold": 65,
+      "critical-threshold": 70,
+      "interval": 5,
+      "tooltip": false
+    },
+    {{- end }}
+    "custom/gpu": {
+      "exec": "{{ joinPath $scripts "amdgpu" }}",
+      "return-type": "json",
+      "interval": 5
+    },
+    {{- if $amdgpu }}
+    "temperature#gpu": {
+      "hwmon-path-abs": "{{ $amdgpu }}",
+      "input-filename": "temp1_input",
+      "format": "󰍹 {temperatureC}°",
+      "warning-threshold": 70,
+      "critical-threshold": 75,
+      "interval": 5,
+      "tooltip": false
+    },
+    {{- end }}
+    "custom/load": {
+      "exec": "cut -d' ' -f1,2 /proc/loadavg",
+      "format": "󰊚 {}",
+      "interval": 5,
+      "tooltip": false
+    },
+    "cpu": {
+      "format": "󰘚 {avg_frequency:0.1f}G {{ range $i := until (output "nproc" | trim | atoi) }}{icon{{ $i }}}{{ end }}",
+      "format-icons": ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
+      "interval": 5
+    }
+    {{- if $k10temp }},
+    "temperature#cpu": {
+      "hwmon-path-abs": "{{ $k10temp }}",
+      "input-filename": "temp1_input",
+      "format": "󰘚 {temperatureC}°",
+      "warning-threshold": 75,
+      "critical-threshold": 80,
+      "interval": 5,
+      "tooltip": false
+    }
+    {{- end }}
+  }
+]

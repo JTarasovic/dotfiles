@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+#
+# Build the 7-terminal workspace under sway (replacement for launch-i3-terminals,
+# since sway has no append_layout):
+#
+#   +--------+--------------+--------+
+#   |   A1   |              |   C1   |
+#   |        |              +--------+
+#   +--------+      B       |   C2   |
+#   |   A2   |              +--------+
+#   |        |              |  C3/C4 |
+#   +--------+--------------+--------+
+#      30%         40%          30%
+
+set -euo pipefail
+
+# must match $ws3 in ~/.config/sway/config
+ws="3:"
+term=(uwsm app -- alacritty)
+tag=launch-terminals
+
+log() { echo "$*" | systemd-cat -t "$tag"; }
+
+# Container ids of all Alacritty windows, sorted.
+term_ids() {
+    swaymsg -t get_tree \
+        | jq -r '.. | objects | select(.app_id? == "Alacritty") | .id' \
+        | sort
+}
+
+# Launch one terminal and print its container id once the window has mapped.
+spawn() {
+    local before id
+    before=$(term_ids)
+    swaymsg "exec ${term[*]}" > /dev/null
+    for _ in $(seq 100); do
+        id=$(comm -13 <(echo "$before") <(term_ids) | head -n1)
+        if [[ -n $id ]]; then
+            echo "$id"
+            return 0
+        fi
+        sleep 0.1
+    done
+    log "timed out waiting for a new terminal window"
+    return 1
+}
+
+# Put window $1 right after window $2 (same parent container). Windows started
+# through uwsm aren't children of sway, so sway can't tie them to the workspace
+# they were launched from; they land wherever focus is when they map (other
+# autostart apps can steal it), so place each one explicitly.
+place_after() {
+    swaymsg "[con_id=$2] mark --add _lt; [con_id=$1] move container to mark _lt; [con_id=$2] unmark _lt" > /dev/null
+}
+
+log "building terminal layout on workspace $ws"
+swaymsg "workspace number \"$ws\"; layout splith" > /dev/null
+
+a1=$(spawn)
+swaymsg "[con_id=$a1] move --no-auto-back-and-forth container to workspace number \"$ws\"" > /dev/null
+b=$(spawn)
+place_after "$b" "$a1"
+c1=$(spawn)
+place_after "$c1" "$b"
+
+swaymsg "[con_id=$a1] splitv" > /dev/null
+place_after "$(spawn)" "$a1"
+
+swaymsg "[con_id=$c1] splitv" > /dev/null
+prev=$c1
+for _ in 1 2 3; do
+    id=$(spawn)
+    place_after "$id" "$prev"
+    prev=$id
+done
+
+# Resizing the right column also takes width from the left one, so set the left one again.
+swaymsg "[con_id=$a1] resize set width 30 ppt; [con_id=$c1] resize set width 30 ppt; [con_id=$a1] resize set width 30 ppt; [con_id=$b] focus" > /dev/null
+log "done"

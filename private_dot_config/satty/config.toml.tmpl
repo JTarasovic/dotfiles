@@ -1,0 +1,5 @@
+[general]
+early-exit = true
+copy-command = "wl-copy"
+output-filename = {{ joinPath (output "xdg-user-dir" "PICTURES" | trim) "scrots" "%Y%m%d-%H%M%S.png" | quote }}
+save-after-copy = false

@@ -1,0 +1,12 @@
+# Fonts used by templated configs.
+#
+# nerd_font: monospace + Nerd Font glyphs (terminal, bars, launcher, notifications).
+#   "NFM" = Nerd Font Mono (icons forced to one cell). Also installed: "NF"
+#   (icons may overflow to ~1.5 cells) and "NFP" (Propo: proportional icons;
+#   the letters are still monospaced — JetBrains Mono has no proportional cut).
+# ui_font: proportional font for GTK/GNOME app UI.
+nerd_font = "JetBrainsMono NFM"
+ui_font = "Adwaita Sans"
+
+# Base point size for UI, terminal, bars and notifications (rofi uses +1).
+font_size = 12

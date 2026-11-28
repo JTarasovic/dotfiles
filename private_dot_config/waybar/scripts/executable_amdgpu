@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+#
+# Waybar custom module: AMD GPU busy % (text) and VRAM usage (tooltip).
+
+set -euo pipefail
+
+dev=
+for d in /sys/class/drm/card*/device; do
+    if [[ -r $d/gpu_busy_percent ]]; then
+        dev=$d
+        break
+    fi
+done
+[[ -n $dev ]] || exit 0
+
+busy=$(< "$dev/gpu_busy_percent")
+used=$(< "$dev/mem_info_vram_used")
+total=$(< "$dev/mem_info_vram_total")
+
+class=normal
+((busy >= 90)) && class=warning
+
+jq -nc --argjson busy "$busy" --argjson used "$used" --argjson total "$total" --arg class "$class" '{
+    text: "󰢮 \($busy)%",
+    tooltip: "VRAM \(($used / 1073741824 * 10 | round) / 10)G / \(($total / 1073741824 * 10 | round) / 10)G (\($used * 100 / $total | round)%)",
+    class: $class
+}'

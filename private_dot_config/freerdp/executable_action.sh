@@ -17,7 +17,7 @@ fi
 echo "$@" >>/tmp/rdp-keys.log
 case "$2" in
 *Super*2* | *Control*Alt*2*)
-    i3-msg workspace 2 >/dev/null
+    if [ -n "${SWAYSOCK:-}" ]; then swaymsg workspace 2 >/dev/null; else i3-msg workspace 2 >/dev/null; fi
     echo key-local
     ;;
 esac
