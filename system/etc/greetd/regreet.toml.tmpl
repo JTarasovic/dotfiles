@@ -1,0 +1,23 @@
+# Managed by chezmoi (system/etc/greetd/). Fonts/colours from .chezmoidata.
+
+# Go straight to the password prompt for the last user + session (cached in
+# /var/lib/regreet/state.toml after the first login). Cancel returns to the
+# user/session picker.
+skip_selection = true
+
+[GTK]
+application_prefer_dark_theme = true
+theme_name = "adw-gtk3-dark"
+icon_theme_name = "Adwaita"
+cursor_theme_name = "Adwaita"
+font_name = "{{ .ui_font }} {{ add .font_size 2 }}"
+
+[commands]
+reboot = ["systemctl", "reboot"]
+poweroff = ["systemctl", "poweroff"]
+
+[widget.clock]
+format = "%a %b %d %R"
+# ReGreet can't detect these itself (logs "Could not determine system timezone")
+timezone = "{{ output "timedatectl" "show" "-p" "Timezone" "--value" | trim }}"
+locale = "en_US"

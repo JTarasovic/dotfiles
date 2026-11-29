@@ -3,6 +3,7 @@
 **/CLAUDE.md
 helpers/
 scripts/
+system/
 .pre-commit-config.yaml
 .shellcheckrc
 README.md

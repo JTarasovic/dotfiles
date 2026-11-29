@@ -1,0 +1,32 @@
+{{ if and (eq .chezmoi.os "linux") (lookPath "regreet") (lookPath "cage") -}}
+#!/usr/bin/env bash
+#
+# Install the greetd/ReGreet config from system/etc/greetd/ into /etc/greetd.
+# Re-runs whenever a rendered file changes. Takes effect the next time the
+# greeter starts (logout); greetd is deliberately not restarted, since that
+# would end the running session.
+
+set -euo pipefail
+
+put() {
+    sudo install -d -m755 "$(dirname "$1")"
+    sudo tee "$1" > /dev/null
+    sudo chmod 644 "$1"
+}
+
+put /etc/greetd/config.toml << 'EOF'
+{{ include "system/etc/greetd/config.toml" }}
+EOF
+
+put /etc/greetd/regreet.toml << 'EOF'
+{{ includeTemplate "system/etc/greetd/regreet.toml.tmpl" . }}
+EOF
+
+put /etc/greetd/regreet.css << 'EOF'
+{{ template "gtk-nord.css" (dict "fmt" "gtk4" "c" .colors) }}
+EOF
+
+put /etc/greetd/sessions/wayland-sessions/sway.desktop << 'EOF'
+{{ include "system/etc/greetd/sessions/wayland-sessions/sway.desktop" }}
+EOF
+{{ end -}}

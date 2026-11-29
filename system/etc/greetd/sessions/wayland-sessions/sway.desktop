@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Sway
+Comment=Sway, started as a systemd unit by uwsm
+Exec=uwsm start sway.desktop
+Type=Application
+DesktopNames=sway

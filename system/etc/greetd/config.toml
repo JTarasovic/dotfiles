@@ -1,0 +1,18 @@
+# Managed by chezmoi (system/etc/greetd/, installed by
+# run_onchange_after_greetd.sh). Edit the source, not /etc.
+
+[terminal]
+vt = 7
+switch = true
+
+[default_session]
+# ReGreet (GTK4) inside cage, a single-window kiosk compositor.
+#   XDG_DATA_DIRS  puts /etc/greetd/sessions first, so its sway.desktop
+#                  (which starts sway through uwsm) overrides the packaged one.
+#                  GTK still finds themes/icons in /usr/share.
+#   cage -s        allows VT switching (Ctrl+Alt+F2 for a text console).
+#   cage -mlast    uses only the last-connected monitor; -d hides decorations.
+# Fallback if the greeter breaks: from a text console, swap in
+#   command = "tuigreet --time --remember --cmd 'uwsm start sway.desktop'"
+command = "env XDG_DATA_DIRS=/etc/greetd/sessions:/usr/local/share:/usr/share XCURSOR_THEME=Adwaita XCURSOR_SIZE=24 XKB_DEFAULT_OPTIONS=caps:escape dbus-run-session cage -s -mlast -d -- regreet"
+user = "greeter"
