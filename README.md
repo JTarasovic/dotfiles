@@ -44,12 +44,14 @@ chezmoi init $GITHUB_USERNAME --apply
 - `udiskie`
 - `libsecret` (provides `secret-tool`; Debian/Ubuntu package is `libsecret-tools`) — RDP credential caching
 - `yubikey-manager` (`ykman`), `keyutils` — YubiKey OATH codes via `rofi-otp`
-- JetBrains Mono Nerd Font
+- JetBrains Mono Nerd Font, Adwaita Sans, `noto-fonts`, `noto-fonts-emoji` — see `~/.config/fontconfig/fonts.conf`
 
 ### Optional / enhances functionality
 
 - `kubectl`, `istioctl`, `helm` — shell completions auto-generated if present
 - `lpass` — LastPass CLI for secret injection at `chezmoi init` time
+- `aerc`, `w3m`, `dante` — terminal mail; `~/.config/aerc/accounts.conf` is local only (passwords via `secret-tool`)
+- `gnome-calendar` — calendars (evolution-data-server)
 
 ---
 
