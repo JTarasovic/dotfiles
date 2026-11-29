@@ -1,0 +1,2 @@
+{{- /* alacritty --class sets the Wayland app_id, which sway assigns to $ws8 */ -}}
+{{ template "autostart.desktop" (dict "name" "aerc" "prog" "aerc" "exec" "alacritty --class aerc --title aerc -e aerc") -}}
