@@ -1,8 +1,8 @@
 {{ if and (eq .chezmoi.os "linux") (lookPath "regreet") (lookPath "cage") -}}
 #!/usr/bin/env bash
 #
-# Install the greetd/ReGreet config from system/etc/greetd/ into /etc/greetd,
-# and the greetd PAM services from system/etc/pam.d/.
+# Install the greetd/ReGreet config from system/etc/greetd/ into /etc/greetd.
+# The greetd PAM services are installed by run_onchange_after_pam.sh.
 # Re-runs whenever a rendered file changes. Takes effect the next time the
 # greeter starts (logout); greetd is deliberately not restarted, since that
 # would end the running session.
@@ -29,13 +29,5 @@ EOF
 
 put /etc/greetd/sessions/wayland-sessions/sway.desktop << 'EOF'
 {{ include "system/etc/greetd/sessions/wayland-sessions/sway.desktop" }}
-EOF
-
-put /etc/pam.d/greetd << 'EOF'
-{{ include "system/etc/pam.d/greetd" }}
-EOF
-
-put /etc/pam.d/greetd-greeter << 'EOF'
-{{ include "system/etc/pam.d/greetd-greeter" }}
 EOF
 {{ end -}}

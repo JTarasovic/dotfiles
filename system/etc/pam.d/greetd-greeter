@@ -1,11 +1,11 @@
 #%PAM-1.0
 # Managed by chezmoi (system/etc/pam.d/, installed by
-# run_onchange_after_greetd.sh). Edit the source, not /etc.
+# run_onchange_after_pam.sh). Edit the source, not /etc.
 #
 # PAM service for the greeter session itself (greetd uses it when this file
-# exists, else falls back to "greetd"). Same as "greetd" minus
-# pam_gnome_keyring: the greeter user's home is /, so the keyring daemon
-# can't create its directory and only logs errors.
+# exists, else falls back to "greetd"). Same as "greetd" minus the keyring
+# module: the greeter user's home is /, so a keyring daemon can't create its
+# directory and only logs errors.
 
 auth       required     pam_securetty.so
 auth       requisite    pam_nologin.so

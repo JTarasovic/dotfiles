@@ -1,0 +1,30 @@
+{{ if eq .chezmoi.os "linux" -}}
+#!/usr/bin/env bash
+#
+# Install PAM services from system/etc/pam.d/ into /etc/pam.d. Re-runs
+# whenever a rendered file changes (the greetd file switches from
+# gnome-keyring to oo7 once pam_oo7.so is installed). Takes effect at the
+# next login.
+
+set -euo pipefail
+
+put() {
+    sudo install -d -m755 "$(dirname "$1")"
+    sudo tee "$1" > /dev/null
+    sudo chmod 644 "$1"
+}
+{{ if lookPath "greetd" }}
+put /etc/pam.d/greetd << 'PAM'
+{{ includeTemplate "system/etc/pam.d/greetd.tmpl" . }}
+PAM
+
+put /etc/pam.d/greetd-greeter << 'PAM'
+{{ include "system/etc/pam.d/greetd-greeter" }}
+PAM
+{{ end -}}
+{{ if stat "/usr/lib/security/pam_oo7.so" }}
+put /etc/pam.d/passwd << 'PAM'
+{{ include "system/etc/pam.d/passwd" }}
+PAM
+{{ end -}}
+{{ end -}}

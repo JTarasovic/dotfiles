@@ -2,7 +2,7 @@
 # Split DisplayPort-3 (5120x1440) into two 2560x1440 logical monitors,
 # launch xfreerdp3 in multimon, and tear the split down on exit.
 #
-# Credentials can be cached in the GNOME keyring so this runs fully
+# Credentials can be cached in the Secret Service keyring so this runs fully
 # non-interactively (e.g. from a rofi launcher via --detached):
 #   rdp-dual.sh --rdp file.rdp --set-creds   # one-time: prompts and stores the password
 

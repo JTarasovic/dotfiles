@@ -1,0 +1,23 @@
+#%PAM-1.0
+# Managed by chezmoi (system/etc/pam.d/, installed by
+# run_onchange_after_pam.sh). Edit the source, not /etc.
+#
+# PAM service for user sessions started through greetd. The keyring module
+# unlocks the login keyring with the login password: oo7 when installed,
+# otherwise gnome-keyring.
+
+auth       required     pam_securetty.so
+auth       requisite    pam_nologin.so
+auth       include      system-local-login
+{{- if stat "/usr/lib/security/pam_oo7.so" }}
+auth       optional     pam_oo7.so
+{{- else }}
+auth       optional     pam_gnome_keyring.so
+{{- end }}
+account    include      system-local-login
+session    include      system-local-login
+{{- if stat "/usr/lib/security/pam_oo7.so" }}
+session    optional     pam_oo7.so auto_start
+{{- else }}
+session    optional     pam_gnome_keyring.so auto_start
+{{- end }}
