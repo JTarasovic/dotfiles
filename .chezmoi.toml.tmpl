@@ -17,7 +17,6 @@
 {{- $reddit_url := dig "feed" "reddit_url" "" . -}}
 {{- $reddit_username := dig "feed" "reddit_username" "" . -}}
 {{- $openweathermap_api_key := dig "openweathermap" "api_key" "" . -}}
-{{- $yubico_favorites := dig "yubico" "favorites" "" . -}}
 
 {{- if lookPath "lpass" -}}
 {{- if not $reddit_url -}}
@@ -32,9 +31,6 @@
 {{-   $openweathermap_api_key = (index (lastpass "openweathermap_api_key") 0).password -}}
 {{- end -}}
 
-{{- if not $yubico_favorites -}}
-{{-   $yubico_favorites = (index (lastpassRaw "yubico_favorites") 0).note -}}
-{{- end -}}
 {{- else -}}
 {{- if not $reddit_url -}}
 {{-   $reddit_url = "" -}}
@@ -48,9 +44,6 @@
 {{-   $openweathermap_api_key = "" -}}
 {{- end -}}
 
-{{- if not $yubico_favorites -}}
-{{-   $yubico_favorites = "" -}}
-{{- end -}}
 
 {{- end -}}
 
@@ -67,9 +60,6 @@ reddit_url = {{ $reddit_url | quote }}
 
 [data.openweathermap]
 api_key = {{ $openweathermap_api_key | quote }}
-
-[data.yubico]
-favorites = {{ $yubico_favorites | quote }}
 
 [data.mysql]
 db_name = {{ $mysql_db_name | quote }}

@@ -27,8 +27,6 @@ tool-versions
 .config/uwsm/
 .config/waybar/
 .config/xdg-desktop-portal/
-# figure out for osx
-.config/Yubico
 
 .local/bin/browser*
 .local/bin/kubectl*
@@ -38,6 +36,7 @@ tool-versions
 .local/bin/rdp-dual.sh
 .local/bin/reload-status-bars
 .local/bin/rofi-power-menu
+.local/bin/rofi-otp
 .local/bin/vpn
 .local/share/applications
 .mozilla/

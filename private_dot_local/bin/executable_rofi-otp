@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+#
+# Pick an OATH account on the YubiKey with rofi and copy its code to the
+# clipboard; the clipboard is cleared after 30s if it still holds the code.
+# Recently used accounts sort first. Replaces Yubico Authenticator, which
+# would hold the key's CCID interface exclusively and block ykman.
+#
+# If the OATH app has a password, rofi asks for it and the password is kept
+# in the kernel user keyring (memory only, gone on reboot) for $password_ttl.
+# Forget it sooner with: rofi-otp --forget
+
+set -euo pipefail
+
+history=${XDG_STATE_HOME:-$HOME/.local/state}/rofi-otp/history
+clear_after=30
+key_name=rofi-otp-password
+password_ttl=$((12 * 3600))
+
+fail() {
+    notify-send -a rofi-otp -u critical "YubiKey" "$1"
+    exit 1
+}
+
+cached_password() {
+    local id
+    id=$(keyctl search @u user "$key_name" 2> /dev/null) && keyctl pipe "$id"
+}
+
+cache_password() {
+    local id
+    id=$(printf '%s' "$1" | keyctl padd user "$key_name" @u)
+    # readable by this uid without possession (sway's children may not share
+    # the login session keyring), and expire on its own
+    keyctl setperm "$id" 0x3f3f0000
+    keyctl timeout "$id" "$password_ttl"
+}
+
+forget_password() {
+    local id
+    if id=$(keyctl search @u user "$key_name" 2> /dev/null); then
+        keyctl unlink "$id" @u > /dev/null
+    fi
+}
+
+# ykman reads a password from stdin when stdin isn't a terminal; when the
+# OATH app has no password it never reads it.
+oath() {
+    printf '%s\n' "$password" | ykman oath "$@" 2> "$errors"
+}
+
+if [ "${1:-}" = "--forget" ]; then
+    forget_password
+    exit 0
+fi
+
+errors=$(mktemp)
+trap 'rm -f "$errors"' EXIT
+
+mkdir -p "$(dirname "$history")"
+touch "$history"
+
+password=$(cached_password || true)
+if ! accounts=$(oath accounts list); then
+    grep -q 'password' "$errors" || fail "$(tail -n1 "$errors")"
+    # locked, and no cached password or a stale one
+    forget_password
+    password=$(
+        rofi -dmenu -password -p "YubiKey OATH password" \
+            -theme-str 'listview { enabled: false; }' < /dev/null
+    ) || exit 0 # rofi cancelled
+    accounts=$(oath accounts list) || fail "$(tail -n1 "$errors")"
+    cache_password "$password"
+fi
+[ -n "$accounts" ] || fail "No OATH accounts on the YubiKey"
+
+# Recently used (still on the key) first, then the rest alphabetically.
+choice=$(
+    {
+        grep -Fx -f <(printf '%s\n' "$accounts") "$history" || true
+        sort -f <<< "$accounts"
+    } | awk '!seen[$0]++' | rofi -dmenu -i -no-custom -p "OTP"
+) || exit 0 # rofi cancelled
+
+code=$(oath accounts code -s -- "$choice") || fail "$(tail -n1 "$errors")"
+
+printf '%s' "$code" | wl-copy --sensitive
+notify-send -a rofi-otp -t 5000 "YubiKey" "Copied code for $choice"
+
+{
+    printf '%s\n' "$choice"
+    grep -Fxv -- "$choice" "$history" || true
+} > "$history.new"
+mv "$history.new" "$history"
+
+# Clear the clipboard later, unless something else was copied in the meantime.
+(
+    sleep "$clear_after"
+    [ "$(wl-paste -n 2> /dev/null)" = "$code" ] && wl-copy --clear
+) > /dev/null 2>&1 &
+disown

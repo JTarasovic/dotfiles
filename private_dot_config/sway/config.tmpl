@@ -60,6 +60,13 @@ bindsym $mod+space exec rofi -show combi -run-command "uwsm app -- {cmd}"
 # rofi not found; no launcher bound
 {{- end }}
 
+{{ if and (lookPath "rofi") (lookPath "ykman") -}}
+# YubiKey OATH code to the clipboard
+bindsym $mod+o exec "$HOME/.local/bin/rofi-otp"
+{{- else -}}
+# rofi or ykman not found; no OTP picker bound
+{{- end }}
+
 {{ if and (lookPath "grim") (lookPath "slurp") -}}
 {{ $scrots_dir := joinPath (output "xdg-user-dir" "PICTURES" | trim) "scrots" -}}
 # screenshot: selection -> satty (annotate/save/copy), full screen -> file

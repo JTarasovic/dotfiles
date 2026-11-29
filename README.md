@@ -43,7 +43,7 @@ chezmoi init $GITHUB_USERNAME --apply
 - `adw-gtk-theme`, `adwaita-icon-theme`, Adwaita Sans
 - `udiskie`
 - `libsecret` (provides `secret-tool`; Debian/Ubuntu package is `libsecret-tools`) — RDP credential caching
-- `yubico-authenticator`
+- `yubikey-manager` (`ykman`), `keyutils` — YubiKey OATH codes via `rofi-otp`
 - JetBrains Mono Nerd Font
 
 ### Optional / enhances functionality

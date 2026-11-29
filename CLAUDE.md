@@ -83,7 +83,7 @@ Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if 
 
 ## Secrets
 
-Secrets are pulled from LastPass at init time via the `lastpass`/`lastpassRaw` template functions (only when `lpass` is in PATH). Affected data: `feed.reddit_url`, `feed.reddit_username`, `openweathermap.api_key`, `yubico.favorites`. If `lpass` is absent, these default to empty strings.
+Secrets are pulled from LastPass at init time via the `lastpass`/`lastpassRaw` template functions (only when `lpass` is in PATH). Affected data: `feed.reddit_url`, `feed.reddit_username`, `openweathermap.api_key`. If `lpass` is absent, these default to empty strings.
 
 ## Neovim Config
 
