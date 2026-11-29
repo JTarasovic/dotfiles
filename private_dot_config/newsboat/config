@@ -36,4 +36,3 @@ bind-key K prev-feed articlelist
 browser xdg-open
 
 macro ; open-in-browser
-macro p set browser "save-to-pocket"; open-in-browser; set browser xdg-open
