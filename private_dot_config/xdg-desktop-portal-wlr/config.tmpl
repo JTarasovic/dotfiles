@@ -1,0 +1,10 @@
+{{ if lookPath "slurp" -}}
+# Screen-share source picker: click the monitor to share. Without this,
+# xdpw falls back through wmenu/wofi/rofi/bemenu, whichever is installed.
+# Restart after editing: systemctl --user restart xdg-desktop-portal-wlr
+[screencast]
+chooser_type = simple
+chooser_cmd = slurp -f %o -or
+{{- else -}}
+# slurp not found; xdpw uses its default chooser fallback
+{{- end }}
