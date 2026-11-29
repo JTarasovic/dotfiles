@@ -1,6 +1,11 @@
 #!/bin/sh
+#
+# Waybar custom/kube: prints "⎈ context/namespace" for the current kubectl
+# context. Prints nothing (so waybar hides the module) when kubectl is missing
+# or no context is set.
 
-current=$(kubectl config current-context)
-output=$(kubectl config view -o json \
-    | jq -r --arg ctx "$current" '.contexts[] | select(.name==$ctx) | .name+"/"+.context.namespace')
-printf "\u2388 %s" "$output"
+command -v kubectl > /dev/null 2>&1 || exit 0
+current=$(kubectl config current-context 2> /dev/null) || exit 0
+[ -n "$current" ] || exit 0
+ns=$(kubectl config view --minify -o jsonpath='{..namespace}' 2> /dev/null)
+printf '⎈ %s/%s\n' "$current" "${ns:-default}"
