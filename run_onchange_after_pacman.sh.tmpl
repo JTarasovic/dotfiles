@@ -1,0 +1,32 @@
+{{ if and (eq .chezmoi.os "linux") (lookPath "pacman") -}}
+#!/usr/bin/env bash
+#
+# Install local pacman settings as drop-ins under /etc/pacman.d/conf.d/ and
+# make sure /etc/pacman.conf includes them. Keeping pacman.conf stock means a
+# .pacnew can be taken as-is; this re-adds the Include line on the next apply.
+
+set -euo pipefail
+
+conf=/etc/pacman.conf
+include='Include = /etc/pacman.d/conf.d/*.conf'
+
+put() {
+    sudo install -d -m755 "$(dirname "$1")"
+    sudo tee "$1" > /dev/null
+    sudo chmod 644 "$1"
+}
+
+put /etc/pacman.d/conf.d/10-options.conf << 'CONF'
+{{ include "system/etc/pacman.d/conf.d/10-options.conf" }}
+CONF
+
+put /etc/pacman.d/conf.d/20-multilib.conf << 'CONF'
+{{ include "system/etc/pacman.d/conf.d/20-multilib.conf" }}
+CONF
+
+if ! grep -qxF "$include" "$conf"; then
+    printf '\n# Local settings (managed by chezmoi)\n%s\n' "$include" | sudo tee -a "$conf" > /dev/null
+fi
+
+pacman-conf > /dev/null
+{{ end -}}

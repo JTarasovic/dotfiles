@@ -12,6 +12,7 @@ tool-versions
 
 {{ if (eq .chezmoi.os "darwin") }}
 .config/autostart/
+.config/paru/
 .config/dunst/
 .config/freerdp/
 .config/gtk-3.0/
