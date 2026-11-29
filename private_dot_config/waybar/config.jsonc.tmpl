@@ -5,6 +5,12 @@
 {{- $helpers := joinPath .chezmoi.sourceDir "helpers" }}
 {{- $nvmeRoot := output "sh" (joinPath $helpers "hwmon-dir.sh") "nvme" "0000:04:00.0" | trim }}
 {{- $nvmeHome := output "sh" (joinPath $helpers "hwmon-dir.sh") "nvme" "0000:01:00.0" | trim }}
+{{- /* The PCI address in these paths is stable but the nvmeN controller name
+       isn't (the two drives swap between boots), so each drive gets one path
+       per controller name under its PCI device; waybar uses the one that
+       exists. */ -}}
+{{- $nvmeNames := list }}
+{{- range glob "/sys/class/nvme/nvme*" }}{{ $nvmeNames = append $nvmeNames (base .) }}{{ end }}
 {{- $k10temp := output "sh" (joinPath $helpers "hwmon-dir.sh") "k10temp" | trim }}
 {{- $amdgpu := output "sh" (joinPath $helpers "hwmon-dir.sh") "amdgpu" | trim }}
 {{- $iwlwifi := output "sh" (joinPath $helpers "hwmon-dir.sh") "iwlwifi" | trim }}
@@ -209,7 +215,7 @@
     {{- end }}
     {{- if $nvmeRoot }}
     "temperature#nvme-root": {
-      "hwmon-path-abs": "{{ $nvmeRoot }}",
+      "hwmon-path-abs": [{{ range $i, $n := $nvmeNames }}{{ if $i }}, {{ end }}{{ joinPath (dir $nvmeRoot) $n | quote }}{{ end }}],
       "input-filename": "temp1_input",
       "format": "󰔏 / {temperatureC}°",
       "warning-threshold": 60,
@@ -220,7 +226,7 @@
     {{- end }}
     {{- if $nvmeHome }}
     "temperature#nvme-home": {
-      "hwmon-path-abs": "{{ $nvmeHome }}",
+      "hwmon-path-abs": [{{ range $i, $n := $nvmeNames }}{{ if $i }}, {{ end }}{{ joinPath (dir $nvmeHome) $n | quote }}{{ end }}],
       "input-filename": "temp1_input",
       "format": "󰔏 ~ {temperatureC}°",
       "warning-threshold": 60,
