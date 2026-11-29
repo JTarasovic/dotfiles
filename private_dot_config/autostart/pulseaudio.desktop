@@ -1,5 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=pulseaudio
-# Disabled: replaced in the sway/PipeWire setup (soteria, wiremix, pipewire-pulse).
-Hidden=true

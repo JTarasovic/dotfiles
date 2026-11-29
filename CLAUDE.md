@@ -79,7 +79,7 @@ This means the rendered shell files adapt to whatever tools are installed at app
 
 ## OS Handling
 
-Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if (eq .chezmoi.os "linux") }}`. The `.chezmoiignore` file also excludes Linux-specific configs (i3, dunst, rofi, systemd) on macOS.
+Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if (eq .chezmoi.os "linux") }}`. The `.chezmoiignore` file also excludes Linux-specific configs (sway, waybar, dunst, rofi, systemd) on macOS.
 
 ## Secrets
 

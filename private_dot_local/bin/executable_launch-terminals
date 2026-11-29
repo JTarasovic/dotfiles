@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build the 7-terminal workspace under sway (replacement for launch-i3-terminals,
-# since sway has no append_layout):
+# Build the 7-terminal workspace under sway (sway has no append_layout):
 #
 #   +--------+--------------+--------+
 #   |   A1   |              |   C1   |

@@ -95,7 +95,6 @@ relaunch_interactive() {
     ' _ "$log" "$0" "${args[@]}"
 }
 
-# [[ "${XDG_SESSION_TYPE:-}" == "x11" ]] || { echo "Not an X11 session (setmonitor won't work). Current: ${XDG_SESSION_TYPE:-unknown}" >&2; exit 1; }
 if [[ -z $HOST ]]; then
     if [[ $DETACHED == true ]]; then
         relaunch_interactive ""
@@ -143,13 +142,17 @@ fi
 [[ $HAVE_CREDS == true ]] || echo "No cached credentials for ${USER_:-<user>}@$HOST — run '$0 --rdp <file> --set-creds' to cache the password." >&2
 
 # --- Split: 5120 wide, 1200mm -> two 2560 halves, 600mm each ---
+# X11 only: Wayland has no virtual-monitor equivalent of --setmonitor, so
+# under sway the session spans the whole ultrawide as a single monitor.
 split_display() {
+    [[ ${XDG_SESSION_TYPE:-} == x11 ]] || return 0
     xrandr --setmonitor "$LEFT_NAME" 2560/600x1440/340+0+0 "$OUTPUT"
     xrandr --setmonitor "$RIGHT_NAME" 2560/600x1440/340+2560+0 none
     xrandr --listactivemonitors
 }
 
 teardown() {
+    [[ ${XDG_SESSION_TYPE:-} == x11 ]] || return 0
     xrandr --delmonitor "$RIGHT_NAME" 2> /dev/null || true
     xrandr --delmonitor "$LEFT_NAME" 2> /dev/null || true
 }

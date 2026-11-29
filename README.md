@@ -36,10 +36,14 @@ chezmoi init $GITHUB_USERNAME --apply
 ### Linux
 
 - `chezmoi`, `git`, `zsh`, `neovim`, `starship`, `fzf`, `ripgrep`, `fd`, `bat`
-- `i3`, `i3status-rust`, `dunst`, `rofi`
-- `udiskie`, `playerctl`, `pactl`, `light-locker`
+- `sway`, `uwsm`, `waybar`, `swayidle`, `swaylock`, `dunst`, `rofi`
+- `pipewire-pulse` (provides `pactl`), `wireplumber`, `playerctl`, `wl-clipboard`
+- `grim`, `slurp`, `satty` — screenshots
+- `xdg-desktop-portal-wlr`, `xdg-desktop-portal-gtk`, `soteria` (polkit agent)
+- `adw-gtk-theme`, `adwaita-icon-theme`, Adwaita Sans
+- `udiskie`
 - `libsecret` (provides `secret-tool`; Debian/Ubuntu package is `libsecret-tools`) — RDP credential caching
-- `yubioath-desktop`
+- `yubico-authenticator`
 - JetBrains Mono Nerd Font
 
 ### Optional / enhances functionality

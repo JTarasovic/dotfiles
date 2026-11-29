@@ -13,11 +13,8 @@ tool-versions
 .config/autostart/
 .config/dunst/
 .config/freerdp/
-.config/flameshot/
 .config/gtk-3.0/
 .config/gtk-4.0/
-.config/i3/
-.config/i3status-rust/
 .config/rofi/
 .config/satty/
 .config/sway/
@@ -32,7 +29,6 @@ tool-versions
 .local/bin/browser*
 .local/bin/kubectl*
 .local/bin/donezo
-.local/bin/launch-i3-terminals
 .local/bin/launch-terminals
 .local/bin/powermenu
 .local/bin/rdp-dual.sh
@@ -40,8 +36,5 @@ tool-versions
 .local/bin/rofi-power-menu
 .local/bin/vpn
 .local/share/applications
-
-.Xresources
-.xinitrc
 {{- end }}
 
