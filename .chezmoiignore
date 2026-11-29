@@ -7,6 +7,7 @@ system/
 .pre-commit-config.yaml
 .shellcheckrc
 README.md
+TODO.md
 plug.vim
 tool-versions
 
@@ -15,6 +16,7 @@ tool-versions
 .config/paru/
 .config/dunst/
 .config/freerdp/
+.config/fontconfig/
 .config/gtk-3.0/
 .config/gtk-4.0/
 .config/rofi/
@@ -38,5 +40,6 @@ tool-versions
 .local/bin/rofi-power-menu
 .local/bin/vpn
 .local/share/applications
+.mozilla/
 {{- end }}
 
