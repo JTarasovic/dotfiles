@@ -23,7 +23,6 @@ brew install \
     ripgrep \
     fd \
     bat \
-    eza \
     git-delta \
     zsh-syntax-highlighting
 

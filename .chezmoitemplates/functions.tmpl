@@ -145,18 +145,6 @@ cmetf() {
 # chezmoi functions omitted
 {{- end }}
 
-{{ if lookPath "asdf" -}}
-asdf_cleanup() {
-    for plugin in $(asdf plugin list); do
-        for v in $(asdf list "$plugin" | rg -v '\*'); do
-            asdf uninstall "$plugin" "$v"
-        done
-    done
-}
-{{- else -}}
-# asdf functions omitted
-{{- end }}
-
 {{ if lookPath "wg" -}}
 wg-restart() {
     local if="$1"

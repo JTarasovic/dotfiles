@@ -47,7 +47,6 @@ TODO.md
 
 {{ if eq .chezmoi.os "windows" -}}
 # ── Not on Windows (no zsh/tmux; Unix-only apps and helpers) ────────────────
-.asdfrc
 .config/aerc/
 .config/alacritty/
 .config/claude-code/
