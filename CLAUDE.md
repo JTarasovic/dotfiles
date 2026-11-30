@@ -73,13 +73,13 @@ This means the rendered shell files adapt to whatever tools are installed at app
 
 - `.chezmoi.toml.tmpl` — chezmoi config: prompts for user data, sets `data.*` variables, registers the post-apply hook
 - `.chezmoiexternal.toml` — external files fetched from URLs (delta themes, rofi themes, zsh plugins)
-- `.chezmoiignore` — files excluded from management; OS-conditional (Linux-only files are excluded on macOS)
+- `.chezmoiignore` — files excluded from management; OS-conditional (Linux-only files are excluded on macOS and Windows)
 - `helpers/` — shell scripts executed at template render time via `{{ output "helpers/..." }}`; not deployed to `$HOME`
 - `private_dot_local/bin/executable___chezmoi_post_apply.tmpl` — post-apply hook that regenerates zsh completions for installed tools
 
 ## OS Handling
 
-Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if (eq .chezmoi.os "linux") }}`. The `.chezmoiignore` file also excludes Linux-specific configs (sway, waybar, dunst, rofi, systemd) on macOS.
+Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if (eq .chezmoi.os "linux") }}`. The `.chezmoiignore` file also excludes Linux-specific configs (sway, waybar, dunst, rofi, systemd) on any non-Linux OS.
 
 ## Secrets
 

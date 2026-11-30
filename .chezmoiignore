@@ -11,9 +11,10 @@ TODO.md
 plug.vim
 tool-versions
 
-{{ if (eq .chezmoi.os "darwin") }}
+{{ if (ne .chezmoi.os "linux") }}
 .config/autostart/
 .config/paru/
+.config/pacman/
 .config/dunst/
 .config/freerdp/
 .config/fontconfig/

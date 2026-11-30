@@ -35,7 +35,7 @@ export LESS='-R'
 {{ if (eq .chezmoi.os "darwin" ) -}}
 export CLICOLOR=1
 # TODO: dump iterm profile?
-{{ output (joinPath $helpersDir "java-home.sh" ) }}
+{{ output "sh" (joinPath $helpersDir "java-home.sh" ) }}
 {{- else -}}
 # darwin env skipped
 {{- end }}
@@ -48,9 +48,9 @@ export FZF_DEFAULT_OPTS=$FZF_DEFAULT_OPTS'
     --color=marker:#e5e9f0,spinner:#5e81ac,header:#a3be8c'
 
 # rootless docker?
-{{ output (joinPath $helpersDir "rootless-docker-helper.sh") (joinPath $helpersDir "docker-sock-exists.sh") }}
+{{ output "sh" (joinPath $helpersDir "rootless-docker-helper.sh") (joinPath $helpersDir "docker-sock-exists.sh") }}
 
-{{ output (joinPath $helpersDir "path.sh" ) }}
+{{ output "sh" (joinPath $helpersDir "path.sh" ) }}
 
 {{ if stat "/opt/homebrew/bin/brew" -}}
 export HOMEBREW_PREFIX="/opt/homebrew";

@@ -42,6 +42,10 @@
 [core]
     excludesfile=~/.vcsignore
     pager = {{ if (lookPath "delta") }}delta{{ else }}less -R{{ end }}
+{{- if eq .chezmoi.os "windows" }}
+    autocrlf = true
+    safecrlf = warn
+{{- end }}
 
 [diff]
     colorMoved = default

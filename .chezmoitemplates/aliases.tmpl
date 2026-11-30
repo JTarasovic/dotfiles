@@ -42,7 +42,7 @@ alias cmsp='chezmoi source-path '
 {{ if lookPath "kubectl" -}}
 # kubectl
 alias k='kubectl'
-{{ output ( joinPath .chezmoi.sourceDir "helpers" "kubectl-aliases.sh" ) "k8s-" }}
+{{ output "sh" ( joinPath .chezmoi.sourceDir "helpers" "kubectl-aliases.sh" ) "k8s-" }}
 {{- else -}}
 # kubectl aliases omitted
 {{- end }}
