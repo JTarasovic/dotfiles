@@ -1,0 +1,32 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  Windows Terminal rewrites settings.json, so own only these keys. Profile list
+  entries are machine-local (auto-generated per installed shell). Output the file
+  untouched when nothing owned differs, so WT's own formatting doesn't churn.
+*/ -}}
+{{- $s := dict -}}
+{{- if trim .chezmoi.stdin -}}
+{{-   $s = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $before := toJson $s -}}
+
+{{- $s = setValueAtPath "copyFormatting" "none" $s -}}
+{{- $s = setValueAtPath "copyOnSelect" true $s -}}
+{{- $s = setValueAtPath "windowingBehavior" "useExisting" $s -}}
+{{- /* PowerShell 7 dynamic profile; the GUID is derived from its name, so it's the same everywhere. */ -}}
+{{- $s = setValueAtPath "defaultProfile" "{574e775e-4f2a-5b96-ac1e-a2962a402336}" $s -}}
+{{- $s = setValueAtPath "keybindings" (list
+      (dict "id" "Terminal.CopyToClipboard" "keys" "ctrl+c")
+      (dict "id" "Terminal.PasteFromClipboard" "keys" "ctrl+v")
+      (dict "id" "Terminal.DuplicatePaneAuto" "keys" "alt+shift+d")
+    ) $s -}}
+{{- /* "Nord" comes from the managed Fragments/nord/nord.json. */ -}}
+{{- $s = setValueAtPath "profiles.defaults.colorScheme" "Nord" $s -}}
+{{- $s = setValueAtPath "profiles.defaults.font.face" "JetBrainsMonoNL Nerd Font Mono" $s -}}
+{{- $s = setValueAtPath "profiles.defaults.font.size" 10 $s -}}
+
+{{- if eq $before (toJson $s) -}}
+{{-   .chezmoi.stdin -}}
+{{- else -}}
+{{-   toPrettyJson $s -}}
+{{- end -}}

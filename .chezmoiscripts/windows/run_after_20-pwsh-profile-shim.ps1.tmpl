@@ -1,0 +1,48 @@
+{{- /*
+  Point pwsh's CurrentUserAllHosts profile at the chezmoi-managed
+  ~/.config/powershell/profile.ps1. Documents may be OneDrive-redirected, so the
+  profile dir is resolved once at `chezmoi init` (data.windows.pwsh_profile_dir).
+  run_after_ checks on every apply, but this renders empty (chezmoi skips it, no
+  pwsh launch) while the shim is already in place.
+*/ -}}
+{{- $dir := dig "windows" "pwsh_profile_dir" "" . -}}
+{{- $shim := `. (Join-Path $HOME '.config\powershell\profile.ps1')` -}}
+{{- $ok := false -}}
+{{- if $dir -}}
+{{-   $allHosts := joinPath $dir "profile.ps1" -}}
+{{-   if and (stat $allHosts) (not (stat (joinPath $dir "Microsoft.PowerShell_profile.ps1"))) -}}
+{{-     $ok = eq (include $allHosts | trim) $shim -}}
+{{-   end -}}
+{{- end -}}
+{{- if not $ok -}}
+$ErrorActionPreference = 'Stop'
+
+{{ if $dir -}}
+$profileDir = '{{ $dir | replace "'" "''" }}'
+{{- else -}}
+# data.windows.pwsh_profile_dir unset (run `chezmoi init`); resolve it here.
+$profileDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell'
+{{- end }}
+$allHosts   = Join-Path $profileDir 'profile.ps1'
+$curHost    = Join-Path $profileDir 'Microsoft.PowerShell_profile.ps1'
+$shim       = '{{ $shim | replace "'" "''" }}'
+
+New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
+
+foreach ($f in @($allHosts, $curHost)) {
+    if (-not (Test-Path -LiteralPath $f)) { continue }
+    if ((Get-Content -LiteralPath $f -Raw).Trim() -eq $shim) { continue }
+    $bak = "$f.pre-chezmoi.bak"
+    if (-not (Test-Path -LiteralPath $bak)) {
+        Copy-Item -LiteralPath $f -Destination $bak
+        Write-Host "pwsh-profile-shim: backed up $f -> $bak"
+    }
+}
+
+# The current-host profile would load on top of the shim; its contents belong in
+# the managed profile.
+if (Test-Path -LiteralPath $curHost) { Remove-Item -LiteralPath $curHost }
+
+[IO.File]::WriteAllText($allHosts, "$shim`n")
+Write-Host "pwsh-profile-shim: $allHosts -> ~/.config/powershell/profile.ps1"
+{{ end -}}

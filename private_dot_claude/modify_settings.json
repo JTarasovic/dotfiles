@@ -1,0 +1,56 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  Claude Code rewrites settings.json, so own only portable preferences here.
+  Left machine-local on purpose (this repo is public): permissions, autoMode,
+  enabledPlugins, extraKnownMarketplaces, modelSettings. Output the file untouched
+  when nothing owned differs, so Claude's own key order doesn't churn.
+*/ -}}
+{{- $s := dict -}}
+{{- if trim .chezmoi.stdin -}}
+{{-   $s = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $before := toJson $s -}}
+
+{{- range $k, $v := dict
+      "model" "opus"
+      "effortLevel" "medium"
+      "outputStyle" "Concise"
+      "editorMode" "vim"
+      "theme" "dark"
+      "verbose" true
+      "autoUpdatesChannel" "latest"
+      "feedbackDrafts" "off"
+      "promptSuggestionEnabled" false
+      "awaySummaryEnabled" false
+      "workflowKeywordTriggerEnabled" false
+      "inputNeededNotifEnabled" true
+      "agentPushNotifEnabled" true
+      "defaultShell" "powershell"
+      "env.NO_STARSHIP" "1"
+-}}
+{{-   $s = setValueAtPath $k $v $s -}}
+{{- end -}}
+
+{{- $s = setValueAtPath "statusLine" (dict
+      "type" "command"
+      "command" (printf "sh %s/.local/bin/claude-statusline" (.chezmoi.homeDir | replace "\\" "/"))
+    ) $s -}}
+
+{{- /* Windows toast on Notification/Stop (Windows PowerShell 5.1 has the WinRT toast types). */ -}}
+{{- $toast := dict
+      "type" "command"
+      "command" `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`
+      "args" (list "-NoProfile" "-ExecutionPolicy" "Bypass" "-File"
+               (joinPath .chezmoi.homeDir ".claude" "cc-notification" "toast-notification.ps1"))
+      "timeout" 15
+      "async" true
+-}}
+{{- $hook := list (dict "matcher" "" "hooks" (list $toast)) -}}
+{{- $s = setValueAtPath "hooks.Notification" $hook $s -}}
+{{- $s = setValueAtPath "hooks.Stop" $hook $s -}}
+
+{{- if eq $before (toJson $s) -}}
+{{-   .chezmoi.stdin -}}
+{{- else -}}
+{{-   toPrettyJson $s -}}
+{{- end -}}

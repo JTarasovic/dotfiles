@@ -1,0 +1,34 @@
+{{- /* Colors from .chezmoidata/colors.toml. The background is a custom near-black, not nord0. */ -}}
+{{- $c := .colors -}}
+{
+  "profiles": [],
+  "schemes": [
+    {
+      "name": "Nord",
+
+      "foreground": "{{ $c.nord4 | upper }}",
+      "background": "#05080A",
+
+      "selectionBackground": "{{ $c.nord2 | upper }}",
+      "cursorColor": "{{ $c.nord9 | upper }}",
+
+      "black": "{{ $c.nord1 | upper }}",
+      "red": "{{ $c.nord11 | upper }}",
+      "green": "{{ $c.nord14 | upper }}",
+      "yellow": "{{ $c.nord13 | upper }}",
+      "blue": "{{ $c.nord10 | upper }}",
+      "purple": "{{ $c.nord15 | upper }}",
+      "cyan": "{{ $c.nord8 | upper }}",
+      "white": "{{ $c.nord5 | upper }}",
+
+      "brightBlack": "{{ $c.nord3 | upper }}",
+      "brightRed": "{{ $c.nord11 | upper }}",
+      "brightGreen": "{{ $c.nord14 | upper }}",
+      "brightYellow": "{{ $c.nord13 | upper }}",
+      "brightBlue": "{{ $c.nord10 | upper }}",
+      "brightPurple": "{{ $c.nord15 | upper }}",
+      "brightCyan": "{{ $c.nord7 | upper }}",
+      "brightWhite": "{{ $c.nord6 | upper }}"
+    }
+  ]
+}

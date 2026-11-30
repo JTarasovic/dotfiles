@@ -88,8 +88,10 @@ Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if 
 ### Windows
 
 - Windows-only scripts live in `.chezmoiscripts/windows/` (PowerShell, run by `pwsh -NoProfile` via `[interpreters.ps1]` in `.chezmoi.toml.tmpl`):
-  - `run_once_before_10-windows-env.ps1` sets User `XDG_CONFIG_HOME=%USERPROFILE%\.config` so nvim, gh, etc. read `~/.config` like on Linux (and migrates gh's `hosts.yml` from `%APPDATA%`).
-  - `run_onchange_after_20-pwsh-profile-shim.ps1` makes pwsh's `$PROFILE.CurrentUserAllHosts` a one-line shim that dot-sources the managed `~/.config/powershell/profile.ps1` (Documents may be OneDrive-redirected, so the profile path can't be a chezmoi target). Machine-specific lines go in the unmanaged `profile.local.ps1`.
+  - `run_once_before_10-windows-env.ps1` sets User `XDG_CONFIG_HOME=%USERPROFILE%\.config` so nvim, gh, etc. read `~/.config` like on Linux (and migrates gh's `hosts.yml` from `%APPDATA%`), and appends `%LOCALAPPDATA%\mise\shims` to the User PATH so template `lookPath` checks and GUI apps find mise tools outside a mise-activated shell. It is idempotent; editing it re-runs it.
+  - `run_after_20-pwsh-profile-shim.ps1.tmpl` makes pwsh's `$PROFILE.CurrentUserAllHosts` a one-line shim that dot-sources the managed `~/.config/powershell/profile.ps1` (Documents may be OneDrive-redirected, so the profile path can't be a chezmoi target). The profile dir is resolved at `chezmoi init` into `data.windows.pwsh_profile_dir`. The script renders empty, so chezmoi skips it, while the shim is correct, and it repairs the shim on any apply where it isn't. Machine-specific lines go in the unmanaged `profile.local.ps1`.
+- App-rewritten JSON (Windows Terminal `settings.json`, `~/.claude/settings.json`) is managed with `modify_` templates that own only specific keys and pass the file through untouched when those already match. Keep work- or machine-specific Claude settings (`permissions`, `autoMode`, plugins) out of the template; this repo is public.
+- The Windows Terminal Nord scheme (`Fragments/nord/nord.json.tmpl`) renders from `.chezmoidata/colors.toml`, except its custom `#05080A` background.
 - Git Bash inherits the Windows PATH: `.env.sh` only prepends `~/.local/bin` there instead of rebuilding PATH via `helpers/path.sh`.
 - `.gitattributes` forces LF so `core.autocrlf` can't check scripts out as CRLF.
 - `~/.gitconfig` ends with `[include] path = ~/.gitconfig.local` (unmanaged) for per-machine overrides such as a work email.

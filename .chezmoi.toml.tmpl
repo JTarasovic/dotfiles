@@ -39,3 +39,10 @@ reddit_url = {{ $reddit_url | quote }}
 
 [data.openweathermap]
 api_key = {{ $openweathermap_api_key | quote }}
+{{- if eq .chezmoi.os "windows" }}
+
+# Resolved here (one pwsh launch per init, not per apply): Documents may be
+# OneDrive-redirected. Used by .chezmoiscripts/windows/run_after_20-pwsh-profile-shim.
+[data.windows]
+pwsh_profile_dir = {{ output "pwsh" "-NoLogo" "-NoProfile" "-NonInteractive" "-Command" "Join-Path ([Environment]::GetFolderPath('MyDocuments')) PowerShell" | trim | quote }}
+{{- end }}

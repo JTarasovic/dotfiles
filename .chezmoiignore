@@ -1,5 +1,4 @@
 # Repo-only files: never deployed
-.claude/
 .config/wt.toml
 **/CLAUDE.md
 helpers/
@@ -65,8 +64,13 @@ TODO.md
 .zshenv
 .zshrc
 .zshrc.local
+{{- if not (stat (joinPath .chezmoi.homeDir "AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe")) }}
+# Windows Terminal not installed: don't create its package dir
+AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/
+{{- end }}
 {{- else -}}
 # ── Windows-only ─────────────────────────────────────────────────────────────
+.claude/   # owned keys are Windows-specific (toast hooks, defaultShell); other OSes keep their own
 .chezmoiscripts/windows/**
 .config/powershell/
 .wslconfig
