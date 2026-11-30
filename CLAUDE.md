@@ -92,7 +92,11 @@ Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if 
 
 ## Per-machine staging (`machines/`)
 
-Configs that differ wildly between machines (mise first) are staged before being managed: `scripts/snapshot-machine.sh` copies them into `machines/<hostname>/` (LF, secret tripwire). chezmoi never deploys `machines/`. Once every machine has a snapshot, consolidate into a managed template and keep per-machine extras in an unmanaged local file (for mise: `~/.config/mise/config.local.toml`).
+Configs that differ wildly between machines (mise first) are staged before being managed: each machine copies its config into `machines/<hostname>/` and commits it (this repo is public, so read the diff for secrets first). chezmoi never deploys `machines/`.
+
+```sh
+h=$(hostname | cut -d. -f1); mkdir -p "machines/$h" && cp ~/.config/mise/config.toml "machines/$h/mise.toml"
+``` Once every machine has a snapshot, consolidate into a managed template and keep per-machine extras in an unmanaged local file (for mise: `~/.config/mise/config.local.toml`).
 
 ## Secrets
 
