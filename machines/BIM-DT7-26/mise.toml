@@ -1,0 +1,26 @@
+[tools]
+gh = "latest"
+bat = "latest"
+ripgrep = "latest"
+starship = "latest"
+neovim = "latest"
+sqlite = "latest"
+worktrunk = "latest"
+chezmoi = "latest"
+delta = "latest"
+jq = "latest"
+node = "latest"
+"npm:@earendil-works/pi-coding-agent" = "latest"
+"npm:cloc" = "latest"
+rust = "latest"
+"cargo:jscpd-rs" = "latest"
+"cargo:tokei" = "latest"
+uv = "latest"
+"npm:@openai/codex" = "latest"
+"packslip:github.com/JTarasovic/docgraph" = "latest"
+shellcheck = "latest"
+shfmt = "latest"
+
+[settings]
+minimum_release_age_excludes = ["packslip:github.com/JTarasovic/docgraph"]
+trusted_config_paths = ['C:\Users\j.tarasovic\Development\docgraph']

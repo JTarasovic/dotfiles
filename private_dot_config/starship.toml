@@ -91,7 +91,7 @@ $status\
 $container\
 $os\
 $shell\
-$character
+$character\
 """
 
 [aws]

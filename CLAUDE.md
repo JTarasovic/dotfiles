@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Repo Is
 
-This is a [chezmoi](https://chezmoi.io) dotfiles repository managing shell configuration, editor setup, and system tooling across macOS and Linux.
+This is a [chezmoi](https://chezmoi.io) dotfiles repository managing shell configuration, editor setup, and system tooling across macOS, Linux, and Windows.
 
 ## Critical Rule: Edit Source, Never Target
 
@@ -48,7 +48,7 @@ Templates use Go's `text/template` with chezmoi's extra functions (`lookPath`, `
 
 **Template data variables** (from `.chezmoi.toml.tmpl`):
 - `.email`, `.fullname` — prompted on first init
-- `.chezmoi.os` — `"darwin"` or `"linux"`
+- `.chezmoi.os` — `"darwin"`, `"linux"`, or `"windows"`
 - `.chezmoi.homeDir` — user home directory
 - `.chezmoi.sourceDir` — path to this source repo
 
@@ -73,13 +73,30 @@ This means the rendered shell files adapt to whatever tools are installed at app
 
 - `.chezmoi.toml.tmpl` — chezmoi config: prompts for user data, sets `data.*` variables, registers the post-apply hook
 - `.chezmoiexternal.toml` — external files fetched from URLs (delta themes, rofi themes, zsh plugins)
-- `.chezmoiignore` — files excluded from management; OS-conditional (Linux-only files are excluded on macOS)
+- `.chezmoiignore` — files excluded from management; OS-conditional (Linux-only files are excluded on macOS and Windows)
 - `helpers/` — shell scripts executed at template render time via `{{ output "helpers/..." }}`; not deployed to `$HOME`
 - `private_dot_local/bin/executable___chezmoi_post_apply.tmpl` — post-apply hook that regenerates zsh completions for installed tools
 
 ## OS Handling
 
-Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if (eq .chezmoi.os "linux") }}`. The `.chezmoiignore` file also excludes Linux-specific configs (sway, waybar, dunst, rofi, systemd) on macOS.
+Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if (eq .chezmoi.os "linux") }}`. The `.chezmoiignore` file also excludes Linux-specific configs (sway, waybar, dunst, rofi, systemd) on any non-Linux OS.
+
+### Windows
+
+- `.chezmoiignore` has a `windows` block (no zsh/tmux, Linux-only apps and `.local/bin` scripts) and a non-Windows block for Windows-only targets (`AppData/`, `.wslconfig`, `.config/powershell/`, `.chezmoiscripts/windows/`).
+- Windows-only scripts live in `.chezmoiscripts/windows/` (PowerShell; they run under Windows PowerShell or pwsh):
+  - `run_once_before_10-windows-env.ps1` sets User `XDG_CONFIG_HOME=%USERPROFILE%\.config` so nvim, gh, etc. read `~/.config` like on Linux (and migrates gh's `hosts.yml` from `%APPDATA%`).
+  - `run_onchange_after_20-pwsh-profile-shim.ps1` makes pwsh's `$PROFILE.CurrentUserAllHosts` a one-line shim that dot-sources the managed `~/.config/powershell/profile.ps1` (Documents may be OneDrive-redirected, so the profile path can't be a chezmoi target). Machine-specific lines go in the unmanaged `profile.local.ps1`.
+- Git Bash inherits the Windows PATH: `.env.sh` only prepends `~/.local/bin` there instead of rebuilding PATH via `helpers/path.sh`.
+- `.gitattributes` forces LF so `core.autocrlf` can't check scripts out as CRLF.
+
+## Per-machine staging (`machines/`)
+
+Configs that differ wildly between machines (mise first) are staged before being managed: each machine copies its config into `machines/<hostname>/` and commits it (this repo is public, so read the diff for secrets first). chezmoi never deploys `machines/`.
+
+```sh
+h=$(hostname | cut -d. -f1); mkdir -p "machines/$h" && cp ~/.config/mise/config.toml "machines/$h/mise.toml"
+``` Once every machine has a snapshot, consolidate into a managed template and keep per-machine extras in an unmanaged local file (for mise: `~/.config/mise/config.local.toml`).
 
 ## Secrets
 

@@ -47,8 +47,11 @@
 
 {{- end -}}
 
+{{- if ne .chezmoi.os "windows" }}
+# bash script that writes zsh completions; nothing to run it with on Windows
 [hooks.apply.post]
 command = "__chezmoi_post_apply"
+{{- end }}
 
 [data]
 email = {{ $email | quote }}

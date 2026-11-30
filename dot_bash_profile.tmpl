@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
-{{ if (eq .chezmoi.os "darwin") -}}
+{{ if (or (eq .chezmoi.os "darwin") (eq .chezmoi.os "windows")) -}}
 # shellcheck source=/dev/null
 test -f "$HOME/.bashrc" && source "$_"
 {{- else -}}
-# darwin aliases omitted
+# .bashrc sourcing omitted
 {{- end }}

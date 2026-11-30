@@ -1,1 +1,1 @@
-{{ .email }} {{ output "cat" (joinPath .chezmoi.homeDir ".ssh" "id_ed25519.pub") | trim }}
+{{ .email }} {{ include (joinPath .chezmoi.homeDir ".ssh" "id_ed25519.pub") | trim }}

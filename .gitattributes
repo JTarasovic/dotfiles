@@ -1,0 +1,2 @@
+# Dotfiles target Unix shells; force LF everywhere regardless of core.autocrlf.
+* text=auto eol=lf
