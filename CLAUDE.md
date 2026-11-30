@@ -79,16 +79,20 @@ This means the rendered shell files adapt to whatever tools are installed at app
 
 ## OS Handling
 
-Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if (eq .chezmoi.os "linux") }}`. The `.chezmoiignore` file also excludes Linux-specific configs (sway, waybar, dunst, rofi, systemd) on any non-Linux OS.
+Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if (eq .chezmoi.os "linux") }}`.
+
+`.chezmoiignore` has three OS blocks: Linux-only (excluded on non-Linux), not-on-Windows, and Windows-only (excluded on non-Windows). A directory pattern like `.config/rofi/` does not cover `.chezmoiexternal.toml` entries beneath it; add `dir/**` as well.
+
+`run_` scripts live under `.chezmoiscripts/<os>/`, and each OS directory is ignored on the other OSes. The Linux scripts in `.chezmoiscripts/linux/` keep their in-template OS/`lookPath` guards as a second check.
 
 ### Windows
 
-- `.chezmoiignore` has a `windows` block (no zsh/tmux, Linux-only apps and `.local/bin` scripts) and a non-Windows block for Windows-only targets (`AppData/`, `.wslconfig`, `.config/powershell/`, `.chezmoiscripts/windows/`).
-- Windows-only scripts live in `.chezmoiscripts/windows/` (PowerShell; they run under Windows PowerShell or pwsh):
+- Windows-only scripts live in `.chezmoiscripts/windows/` (PowerShell, run by `pwsh -NoProfile` via `[interpreters.ps1]` in `.chezmoi.toml.tmpl`):
   - `run_once_before_10-windows-env.ps1` sets User `XDG_CONFIG_HOME=%USERPROFILE%\.config` so nvim, gh, etc. read `~/.config` like on Linux (and migrates gh's `hosts.yml` from `%APPDATA%`).
   - `run_onchange_after_20-pwsh-profile-shim.ps1` makes pwsh's `$PROFILE.CurrentUserAllHosts` a one-line shim that dot-sources the managed `~/.config/powershell/profile.ps1` (Documents may be OneDrive-redirected, so the profile path can't be a chezmoi target). Machine-specific lines go in the unmanaged `profile.local.ps1`.
 - Git Bash inherits the Windows PATH: `.env.sh` only prepends `~/.local/bin` there instead of rebuilding PATH via `helpers/path.sh`.
 - `.gitattributes` forces LF so `core.autocrlf` can't check scripts out as CRLF.
+- `~/.gitconfig` ends with `[include] path = ~/.gitconfig.local` (unmanaged) for per-machine overrides such as a work email.
 
 ## Per-machine staging (`machines/`)
 

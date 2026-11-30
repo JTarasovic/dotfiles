@@ -1,50 +1,20 @@
-{{- $email := dig "email" "" . -}}
-{{- if not $email -}}
-{{-   $email = promptString "email" -}}
-{{- end -}}
+{{- $email := promptStringOnce . "email" "email" -}}
+{{- $fullname := promptStringOnce . "fullname" "full name" -}}
 
-{{- $fullname := dig "fullname" "" . -}}
-{{- if not $fullname -}}
-{{-   $fullname = promptString "full name" -}}
-{{- end -}}
-
-{{- $mysql_db_name := dig "mysql" "db_name" "" . -}}
-{{- if not $mysql_db_name -}}
-{{-   $mysql_db_name = promptString "mysql DB Name" -}}
-{{- end -}}
-
-
+{{- /* LastPass-backed data; empty when lpass isn't installed. */ -}}
 {{- $reddit_url := dig "feed" "reddit_url" "" . -}}
 {{- $reddit_username := dig "feed" "reddit_username" "" . -}}
 {{- $openweathermap_api_key := dig "openweathermap" "api_key" "" . -}}
-
 {{- if lookPath "lpass" -}}
-{{- if not $reddit_url -}}
-{{-   $reddit_url = (index (lastpass "reddit_private_feed") 0).url -}}
-{{- end -}}
-
-{{- if not $reddit_username -}}
-{{-   $reddit_username = (index (lastpass "reddit_private_feed") 0).username -}}
-{{- end -}}
-
-{{- if not $openweathermap_api_key -}}
-{{-   $openweathermap_api_key = (index (lastpass "openweathermap_api_key") 0).password -}}
-{{- end -}}
-
-{{- else -}}
-{{- if not $reddit_url -}}
-{{-   $reddit_url = "" -}}
-{{- end -}}
-
-{{- if not $reddit_username -}}
-{{-   $reddit_username = "" -}}
-{{- end -}}
-
-{{- if not $openweathermap_api_key -}}
-{{-   $openweathermap_api_key = "" -}}
-{{- end -}}
-
-
+{{-   if not $reddit_url -}}
+{{-     $reddit_url = (index (lastpass "reddit_private_feed") 0).url -}}
+{{-   end -}}
+{{-   if not $reddit_username -}}
+{{-     $reddit_username = (index (lastpass "reddit_private_feed") 0).username -}}
+{{-   end -}}
+{{-   if not $openweathermap_api_key -}}
+{{-     $openweathermap_api_key = (index (lastpass "openweathermap_api_key") 0).password -}}
+{{-   end -}}
 {{- end -}}
 
 {{- if ne .chezmoi.os "windows" }}
@@ -56,7 +26,7 @@ command = "__chezmoi_post_apply"
 # is usually Restricted; pwsh 7 defaults to RemoteSigned.
 [interpreters.ps1]
 command = "pwsh"
-args = ["-NoLogo", "-NoProfile"]
+args = ["-NoLogo", "-NoProfile", "-NonInteractive"]
 {{- end }}
 
 [data]
@@ -69,6 +39,3 @@ reddit_url = {{ $reddit_url | quote }}
 
 [data.openweathermap]
 api_key = {{ $openweathermap_api_key | quote }}
-
-[data.mysql]
-db_name = {{ $mysql_db_name | quote }}

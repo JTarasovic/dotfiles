@@ -1,4 +1,4 @@
-# One-time Windows user environment setup. Runs under Windows PowerShell or pwsh.
+# One-time Windows user environment setup (run by pwsh; see [interpreters.ps1]).
 #
 # XDG_CONFIG_HOME=~/.config makes nvim, gh and other XDG-aware tools read the
 # same ~/.config layout chezmoi manages on Linux (otherwise nvim reads
@@ -22,4 +22,3 @@ if ([Environment]::GetEnvironmentVariable('XDG_CONFIG_HOME', 'User') -ne $xdg) {
     [Environment]::SetEnvironmentVariable('XDG_CONFIG_HOME', $xdg, 'User')
     Write-Host "windows-env: set User XDG_CONFIG_HOME=$xdg (open a new terminal to pick it up)"
 }
-$env:XDG_CONFIG_HOME = $xdg

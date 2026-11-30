@@ -69,10 +69,10 @@
 [delta]
     features = mellow-barbet
     hyperlinks = true
+{{- end }}
 
 [merge]
     conflictStyle = zdiff3
-{{- end }}
 
 [init]
     defaultBranch = main
@@ -131,3 +131,8 @@
     email = {{ .email }}
     name = {{ .fullname }}
     signingKey = ~/.ssh/id_ed25519
+
+# Machine-local overrides (work email, signing key, sshCommand). Unmanaged;
+# git skips a missing include. Must stay last so it wins.
+[include]
+    path = ~/.gitconfig.local

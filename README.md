@@ -46,6 +46,17 @@ chezmoi init $GITHUB_USERNAME --apply
 - `yubikey-manager` (`ykman`), `keyutils` — YubiKey OATH codes via `rofi-otp`
 - JetBrains Mono Nerd Font, Adwaita Sans, `noto-fonts`, `noto-fonts-emoji` — see `~/.config/fontconfig/fonts.conf`
 
+### Windows
+
+```powershell
+winget install Git.Git Microsoft.PowerShell jdx.mise
+# Developer Mode (Settings → System → For developers) so chezmoi can create symlinks
+mise use -g chezmoi
+chezmoi init --apply JTarasovic/dotfiles   # from pwsh, after `mise activate pwsh`
+```
+
+The first apply sets User `XDG_CONFIG_HOME` and installs the pwsh profile shim; open a new terminal afterwards. Machine-specific settings go in `~/.config/powershell/profile.local.ps1` and `~/.gitconfig.local`.
+
 ### Optional / enhances functionality
 
 - `kubectl`, `istioctl`, `helm` — shell completions auto-generated if present
@@ -177,7 +188,7 @@ Leader: `<Space>` · LocalLeader: `\`
 
 ## Secrets
 
-Secrets are injected from LastPass at `chezmoi init` time via `lpass`. If `lpass` is not in PATH, values default to empty strings. Affected: Reddit feed URL/username, OpenWeatherMap API key, YubiKey favorites.
+Secrets are injected from LastPass at `chezmoi init` time via `lpass`. If `lpass` is not in PATH, values default to empty strings. Affected: Reddit feed URL/username, OpenWeatherMap API key.
 
 ## Template Rendering
 

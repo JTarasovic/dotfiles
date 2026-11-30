@@ -1,1 +1,4 @@
-{{ .email }} {{ include (joinPath .chezmoi.homeDir ".ssh" "id_ed25519.pub") | trim }}
+{{- $pub := joinPath .chezmoi.homeDir ".ssh" "id_ed25519.pub" -}}
+{{- if stat $pub -}}
+{{ .email }} {{ include $pub | trim }}
+{{ end -}}

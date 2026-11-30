@@ -1,27 +1,29 @@
+# Repo-only files: never deployed
 .claude/
 .config/wt.toml
 **/CLAUDE.md
 helpers/
 scripts/
 system/
+machines/
 .pre-commit-config.yaml
 .shellcheckrc
 README.md
 TODO.md
-machines/
-plug.vim
-tool-versions
 
-{{ if (ne .chezmoi.os "linux") }}
+{{ if ne .chezmoi.os "linux" -}}
+# ── Linux-only (Wayland desktop, systemd, pacman) ───────────────────────────
+.chezmoiscripts/linux/**
 .config/autostart/
-.config/paru/
-.config/pacman/
 .config/dunst/
-.config/freerdp/
 .config/fontconfig/
+.config/freerdp/
 .config/gtk-3.0/
 .config/gtk-4.0/
+.config/pacman/
+.config/paru/
 .config/rofi/
+.config/rofi/**   # also covers the .chezmoiexternal themes, which a dir pattern doesn't
 .config/satty/
 .config/sway/
 .config/swaylock/
@@ -29,46 +31,44 @@ tool-versions
 .config/uwsm/
 .config/waybar/
 .config/xdg-desktop-portal/
-
+.config/xdg-desktop-portal-wlr/
 .local/bin/browser*
-.local/bin/kubectl*
 .local/bin/donezo
+.local/bin/kubectl*
 .local/bin/launch-terminals
 .local/bin/powermenu
 .local/bin/rdp-dual.sh
 .local/bin/reload-status-bars
-.local/bin/rofi-power-menu
 .local/bin/rofi-otp
+.local/bin/rofi-power-menu
 .local/bin/vpn
 .local/share/applications
 .mozilla/
 {{- end }}
 
-{{ if eq .chezmoi.os "windows" }}
-# no zsh/tmux on Windows; Linux-only apps and helpers
-.zshrc
-.zshenv
-.zshrc.local
-.config/claude-code/
-.local/share/zsh/**
-.tmux.conf
+{{ if eq .chezmoi.os "windows" -}}
+# ── Not on Windows (no zsh/tmux; Unix-only apps and helpers) ────────────────
 .asdfrc
-.nord_dir_colors
 .config/aerc/
-.config/newsboat/
-.config/efm-langserver/
 .config/alacritty/
-.config/xdg-desktop-portal-wlr/
-.config/rofi/**
+.config/claude-code/
+.config/efm-langserver/
+.config/newsboat/
 .local/bin/__chezmoi_post_apply
+.local/bin/current-context
 .local/bin/git_all_commits
 .local/bin/reset_source_volume
 .local/bin/toggle_sinks
-.local/bin/current-context
-{{- else }}
-# Windows-only targets
-AppData/
-.wslconfig
-.config/powershell/
+.local/share/zsh/**
+.nord_dir_colors
+.tmux.conf
+.zshenv
+.zshrc
+.zshrc.local
+{{- else -}}
+# ── Windows-only ─────────────────────────────────────────────────────────────
 .chezmoiscripts/windows/**
+.config/powershell/
+.wslconfig
+AppData/
 {{- end }}
