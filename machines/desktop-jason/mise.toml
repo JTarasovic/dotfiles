@@ -1,0 +1,74 @@
+[tool_alias]
+# The version in aqua registry is name kubernetes for whatever reason
+# just use the asdf registry for now
+# kubectl = 'asdf:asdf-community/asdf-kubectl'
+# java = 'asdf:halcyon/asdf-java'
+# maven = 'asdf:halcyon/asdf-maven'
+
+[tools]
+"go:github.com/dinedal/textql/textql" = "latest"
+"npm:bash-language-server" = "latest"
+"npm:neovim" = "latest"
+"npm:yaml-language-server" = "latest"
+"npm:@earendil-works/pi-coding-agent" = "latest"
+"pipx:pyflakes" = "latest"
+"pipx:subarulink" = { version = "latest", extras = ["cli"], python = "3.14" }
+"pipx:systemdlint" = "latest"
+actionlint = "latest"
+bat = "latest"
+bat-extras = "latest"
+chezmoi = "latest"
+choose = "latest"
+cmctl = "latest"
+crane = "latest"
+delta = "latest"
+deno = "latest"
+direnv = "latest"
+dive = "latest"
+duf = "latest"
+dust = "latest"
+fd = "latest"
+go = "latest"
+grpcurl = "latest"
+hadolint = "latest"
+htmlq = "latest"
+hyperfine = "latest"
+istioctl = "latest"
+jq = "latest"
+lsd = "latest"
+lua-language-server = "latest"
+minikube = "latest"
+node = "latest"
+python = "3.12.9"
+ripgrep = "latest"
+rust-analyzer = "latest"
+shellcheck = "latest"
+shfmt = "latest"
+taplo = "latest"
+upx = "latest"
+usage = "latest"
+yamllint = "latest"
+yq = "latest"
+github-cli = "latest"
+cosign = "latest"
+uv = "latest"
+worktrunk = "latest"
+"cargo:worktrunk-sync" = "latest"
+dotnet = "10.0.301"
+"dotnet:roslyn-language-server" = "5.9.0-1.26303.1"
+"npm:@openai/codex" = "latest"
+"cargo:tokei" = "latest"
+duckdb = "latest"
+"github:JTarasovic/docgraph" = { version = "latest", extract_all = "true" }
+cargo-binstall = "latest"
+"pipx:litecli" = "latest"
+
+[settings]
+experimental = true
+minimum_release_age_excludes = ["github:JTarasovic/docgraph"]
+# Don't let a later mise command (e.g. shell activation) remove versions that
+# `mise upgrade` replaced. Prune explicitly: `mise upgrade --prune` / `mise prune`.
+upgrade.auto_prune = false
+
+[settings.github]
+credential_command = "gh auth token"
