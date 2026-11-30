@@ -20,6 +20,8 @@ uv = "latest"
 "packslip:github.com/JTarasovic/docgraph" = "latest"
 shellcheck = "latest"
 shfmt = "latest"
+tree-sitter = "latest"
+cmake = "latest"
 
 [settings]
 minimum_release_age_excludes = ["packslip:github.com/JTarasovic/docgraph"]

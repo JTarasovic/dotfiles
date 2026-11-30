@@ -5,13 +5,20 @@ return {
             local telescope = require("telescope")
             telescope.setup(opts)
             telescope.load_extension("file_browser")
-            telescope.load_extension("fzf")
+            -- native sorter is compiled at install; fall back to the Lua one if that failed
+            pcall(telescope.load_extension, "fzf")
             telescope.load_extension("live_grep_args")
         end,
         dependencies = {
             "nvim-lua/plenary.nvim",
             "nvim-telescope/telescope-live-grep-args.nvim",
-            { "nvim-telescope/telescope-fzf-native.nvim",   build = 'make' },
+            {
+                "nvim-telescope/telescope-fzf-native.nvim",
+                -- make on Linux/macOS; CMake + MSVC on Windows (no make there)
+                build = vim.fn.executable("make") == 1 and "make"
+                    or "cmake -S. -Bbuild -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release --target install",
+                cond = vim.fn.executable("make") == 1 or vim.fn.executable("cmake") == 1,
+            },
             { "nvim-telescope/telescope-file-browser.nvim", dependencies = { "nvim-tree/nvim-web-devicons", }, }
         },
         keys = function()

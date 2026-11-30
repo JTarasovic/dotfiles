@@ -51,6 +51,12 @@
 # bash script that writes zsh completions; nothing to run it with on Windows
 [hooks.apply.post]
 command = "__chezmoi_post_apply"
+{{- else }}
+# chezmoi's default runs .ps1 with Windows PowerShell, whose execution policy
+# is usually Restricted; pwsh 7 defaults to RemoteSigned.
+[interpreters.ps1]
+command = "pwsh"
+args = ["-NoLogo", "-NoProfile"]
 {{- end }}
 
 [data]
