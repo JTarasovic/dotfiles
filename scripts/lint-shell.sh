@@ -30,12 +30,30 @@ VENDORED=(
 # shfmt flags — match the user's existing cmetf function
 SHFMT_FLAGS=(-d -s -bn -i 4 -ci -sr)
 
+# Render from THIS checkout, not chezmoi's configured sourceDir — otherwise a
+# git worktree lints the main checkout's templates instead of its own.
+CHEZMOI=(chezmoi -S "$REPO_ROOT")
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 LIST_ONLY=false
 [[ ${1:-} == "--list" ]] && LIST_ONLY=true
 
 fail=0
+
+# Required tools: fail fast with one clear message instead of a
+# "command not found" per file.
+if [[ $LIST_ONLY == false ]]; then
+    missing=()
+    for tool in shellcheck shfmt chezmoi; do
+        command -v "$tool" > /dev/null 2>&1 || missing+=("$tool")
+    done
+    if ((${#missing[@]} > 0)); then
+        echo "✗ Shell guardrails FAILED — required tools not found: ${missing[*]}"
+        echo "  Install with: mise use -g ${missing[*]}"
+        exit 1
+    fi
+fi
 
 is_vendored() {
     local rel="$1"
@@ -151,7 +169,7 @@ for entry in "${TEMPLATES[@]}"; do
 
     # Render first: capture stdout only; stderr goes to terminal so render errors are visible
     # and distinguishable from shellcheck findings (V2 fix).
-    local_rendered=$(chezmoi cat "$target") || {
+    local_rendered=$("${CHEZMOI[@]}" cat "$target") || {
         echo "  ✗ FAIL: template rendering error (see above)"
         fail=1
         continue
@@ -188,8 +206,8 @@ for target in "${ZSH_TARGETS[@]}"; do
     fi
 
     echo "  Render-check: $target"
-    if ! chezmoi cat "$target" > /dev/null 2>&1; then
-        echo "  ✗ FAIL: 'chezmoi cat $target' failed — template rendering error"
+    if ! "${CHEZMOI[@]}" cat "$target" > /dev/null 2>&1; then
+        echo "  ✗ FAIL: 'chezmoi -S $REPO_ROOT cat $target' failed — template rendering error"
         fail=1
     fi
 done

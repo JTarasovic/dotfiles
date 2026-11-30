@@ -16,7 +16,7 @@ export BAT_THEME="Nord"
 
 export EDITOR=vim
 {{ if lookPath "nvim" -}}
-export EDITOR={{ lookPath "nvim" }}
+export EDITOR={{ lookPath "nvim" | squote }}
 {{- else -}}
 # nvim export omitted
 {{- end }}
