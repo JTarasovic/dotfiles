@@ -149,12 +149,19 @@ echo
 
 echo "── Rendered templates (shellcheck, no shfmt) ──"
 
-# Format: "chezmoi_target|dialect[|--extra-flag ...]"
+# Templates are rendered from their source files with `execute-template` rather
+# than `chezmoi cat <target>`: a target ignored on this OS (e.g. zsh on Windows)
+# isn't managed, so `cat` would fail, but its template should still render.
+render_template() {
+    "${CHEZMOI[@]}" execute-template < "$REPO_ROOT/$1"
+}
+
+# Format: "source_template|dialect[|--extra-flag ...]" (source path relative to REPO_ROOT)
 TEMPLATES=(
-    "$HOME/.bashrc|bash|--exclude=SC2154"
-    "$HOME/.bash_profile|bash"
-    "$HOME/.env.sh|sh"
-    "$HOME/.local/bin/__chezmoi_post_apply|bash"
+    "dot_bashrc.tmpl|bash|--exclude=SC2154"
+    "dot_bash_profile.tmpl|bash"
+    "dot_env.sh.tmpl|sh"
+    "private_dot_local/bin/executable___chezmoi_post_apply.tmpl|bash"
 )
 
 for entry in "${TEMPLATES[@]}"; do
@@ -165,11 +172,11 @@ for entry in "${TEMPLATES[@]}"; do
         continue
     fi
 
-    echo "  Checking: $(basename "$target") (rendered as $dialect)"
+    echo "  Checking: $target (rendered as $dialect)"
 
     # Render first: capture stdout only; stderr goes to terminal so render errors are visible
     # and distinguishable from shellcheck findings (V2 fix).
-    local_rendered=$("${CHEZMOI[@]}" cat "$target") || {
+    local_rendered=$(render_template "$target") || {
         echo "  ✗ FAIL: template rendering error (see above)"
         fail=1
         continue
@@ -194,20 +201,19 @@ echo
 
 echo "── Zsh render validation (no shellcheck/shfmt) ──"
 
-ZSH_TARGETS=(
-    "$HOME/.zshrc"
-    "$HOME/.config/claude-code/.zshrc"
+ZSH_TEMPLATES=(
+    "dot_zshrc.tmpl"
 )
 
-for target in "${ZSH_TARGETS[@]}"; do
+for target in "${ZSH_TEMPLATES[@]}"; do
     if [[ $LIST_ONLY == true ]]; then
         echo "  [render:zsh] $target"
         continue
     fi
 
     echo "  Render-check: $target"
-    if ! "${CHEZMOI[@]}" cat "$target" > /dev/null 2>&1; then
-        echo "  ✗ FAIL: 'chezmoi -S $REPO_ROOT cat $target' failed — template rendering error"
+    if ! render_template "$target" > /dev/null 2>&1; then
+        echo "  ✗ FAIL: 'chezmoi execute-template < $target' failed — template rendering error"
         fail=1
     fi
 done

@@ -15,7 +15,10 @@ export BAT_THEME="Nord"
 {{- end }}
 
 export EDITOR=vim
-{{ if lookPath "nvim" -}}
+{{ if (and (eq .chezmoi.os "windows") (lookPath "nvim")) -}}
+# resolved via PATH; lookPath would pin a versioned mise install dir
+export EDITOR=nvim
+{{- else if lookPath "nvim" -}}
 export EDITOR={{ lookPath "nvim" | squote }}
 {{- else -}}
 # nvim export omitted
@@ -50,7 +53,15 @@ export FZF_DEFAULT_OPTS=$FZF_DEFAULT_OPTS'
 # rootless docker?
 {{ output "sh" (joinPath $helpersDir "rootless-docker-helper.sh") (joinPath $helpersDir "docker-sock-exists.sh") }}
 
+{{ if (eq .chezmoi.os "windows") -}}
+# Git Bash inherits the Windows PATH; extend it rather than rebuild it
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
+{{- else -}}
 {{ output "sh" (joinPath $helpersDir "path.sh" ) }}
+{{- end }}
 
 {{ if stat "/opt/homebrew/bin/brew" -}}
 export HOMEBREW_PREFIX="/opt/homebrew";

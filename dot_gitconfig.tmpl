@@ -28,7 +28,7 @@
     sort = -committerdate
 
 [credential]
-    helper = cache --timeout=3600
+    helper = {{ if eq .chezmoi.os "windows" }}manager{{ else }}cache --timeout=3600{{ end }}
 
 [color]
     branch = auto
@@ -43,8 +43,10 @@
     excludesfile=~/.vcsignore
     pager = {{ if (lookPath "delta") }}delta{{ else }}less -R{{ end }}
 {{- if eq .chezmoi.os "windows" }}
-    autocrlf = true
+    autocrlf = input
     safecrlf = warn
+    longpaths = true
+    symlinks = true
 {{- end }}
 
 [diff]

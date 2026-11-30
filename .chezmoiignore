@@ -8,6 +8,7 @@ system/
 .shellcheckrc
 README.md
 TODO.md
+machines/
 plug.vim
 tool-versions
 
@@ -43,3 +44,31 @@ tool-versions
 .mozilla/
 {{- end }}
 
+{{ if eq .chezmoi.os "windows" }}
+# no zsh/tmux on Windows; Linux-only apps and helpers
+.zshrc
+.zshenv
+.zshrc.local
+.config/claude-code/
+.local/share/zsh/**
+.tmux.conf
+.asdfrc
+.nord_dir_colors
+.config/aerc/
+.config/newsboat/
+.config/efm-langserver/
+.config/alacritty/
+.config/xdg-desktop-portal-wlr/
+.config/rofi/**
+.local/bin/__chezmoi_post_apply
+.local/bin/git_all_commits
+.local/bin/reset_source_volume
+.local/bin/toggle_sinks
+.local/bin/current-context
+{{- else }}
+# Windows-only targets
+AppData/
+.wslconfig
+.config/powershell/
+.chezmoiscripts/windows/**
+{{- end }}
