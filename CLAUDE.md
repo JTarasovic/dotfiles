@@ -116,10 +116,21 @@ h=$(chezmoi execute-template '{{ .chezmoi.hostname }}'); mkdir -p "machines/$h" 
 
 ## Benchmarking
 
-`hyperfine` is in the mise baseline on every machine; prefer it over `time` loops for timing scripts and commands. On Windows its default shell is `cmd.exe`, so pass `--shell=bash` for POSIX commands, and `--input <file>` to feed stdin (e.g. a statusline payload):
+`hyperfine` (2.x) is in the mise baseline on every machine; prefer it over `time` loops for timing scripts and commands. 2.0 changed several defaults, so older docs and blog posts mislead:
+
+- **No shell by default** (`-N`): commands are executed directly. That's the most accurate mode for short commands, but there is no `~`, `$VAR`, pipe or shebang dispatch, so on Windows run a script as `sh "$HOME/.local/bin/foo"` and let the calling shell expand the path.
+- **Shell syntax** needs `--shell=bash`; its startup is calibrated and subtracted but adds noise. `-S` is the *platform* shell, which is `cmd.exe` on Windows.
+- **Hooks always use a shell**: `--setup` (once per command), `--prepare`/`--conclude` (around every run) and `--cleanup` run in `--shell` if given, otherwise the platform shell, so `cmd.exe` syntax on Windows.
+- **I/O**: stdin is `/dev/null` (`--input FILE` to feed a payload); stdout is discarded (`--output=pipe` if the tool behaves differently on `/dev/null`, `--show-output` to debug).
+- **Comparisons**: with several commands the first is the baseline (`--reference` is gone); label each with `-n`. `-L var a,b` expands `{var}` into one benchmark per value.
+- **Runs**: auto-sized to ~3 s (min 10); `--warmup N` first, `-r N` to fix the count.
+- **Metrics**: Windows measures wall-clock only by default; `--metrics time` adds user/system/CPU. `--export-markdown` / `--export-json` (JSON schema changed in 2.0) save results.
 
 ```sh
-hyperfine --shell=bash --warmup 3 --input payload.json '~/.local/bin/claude-statusline'
+# before/after for a statusline change, fed a captured payload
+hyperfine --warmup 3 --input payload.json \
+    -n before "sh $HOME/.local/bin/claude-statusline" \
+    -n after "sh ./private_dot_local/bin/executable_claude-statusline"
 ```
 
 ## Secrets
