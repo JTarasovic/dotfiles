@@ -114,6 +114,14 @@ h=$(chezmoi execute-template '{{ .chezmoi.hostname }}'); mkdir -p "machines/$h" 
 
 - Linux keeps `jq` and `fd` from pacman even though the baseline also installs them: the sway/systemd session PATH has no mise shims, and waybar scripts call `jq`.
 
+## Benchmarking
+
+`hyperfine` is in the mise baseline on every machine; prefer it over `time` loops for timing scripts and commands. On Windows its default shell is `cmd.exe`, so pass `--shell=bash` for POSIX commands, and `--input <file>` to feed stdin (e.g. a statusline payload):
+
+```sh
+hyperfine --shell=bash --warmup 3 --input payload.json '~/.local/bin/claude-statusline'
+```
+
 ## Secrets
 
 Secrets are pulled from LastPass at init time via the `lastpass`/`lastpassRaw` template functions (only when `lpass` is in PATH). Affected data: `feed.reddit_url`, `feed.reddit_username`, `openweathermap.api_key`. If `lpass` is absent, these default to empty strings.

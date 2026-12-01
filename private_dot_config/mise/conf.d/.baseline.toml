@@ -9,6 +9,7 @@ chezmoi = "latest"
 delta = "latest"
 fd = "latest"
 gh = "latest"
+hyperfine = "latest" # benchmarking (see CLAUDE.md)
 jq = "latest"
 node = "latest" # npm-based LSPs; `lookPath "npm"`
 ripgrep = "latest"
