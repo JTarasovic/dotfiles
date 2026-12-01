@@ -34,6 +34,7 @@ TODO.md
 .config/systemd/
 .config/uwsm/
 .config/waybar/
+.config/jq/waybar/
 .config/xdg-desktop-portal/
 .config/xdg-desktop-portal-wlr/
 .local/bin/browser*

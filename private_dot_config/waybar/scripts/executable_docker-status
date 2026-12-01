@@ -10,7 +10,4 @@ sock=${1:?usage: docker-status SOCKET_PATH}
 
 info=$(docker -H "unix://$sock" info --format '{{json .}}' 2> /dev/null) || exit 0
 
-jq -c --arg sock "$sock" '{
-    text: "󰡨 T:\(.Containers) R:\(.ContainersRunning) S:\(.ContainersStopped) P:\(.ContainersPaused) I:\(.Images)",
-    tooltip: "\(if .SecurityOptions | any(test("rootless")) then "rootless" else "rootful" end) docker: \($sock)"
-}' <<< "$info"
+jq -c --arg sock "$sock" -f ~/.config/jq/waybar/docker-status.jq <<< "$info"
