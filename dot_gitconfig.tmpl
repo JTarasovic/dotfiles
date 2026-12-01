@@ -14,7 +14,7 @@
     l = log --oneline --graph --decorate -n 20
     lg = log -p
     ll = log --oneline --graph --decorate
-    lola = log --graph --decorate --pretty=oneline --abbrev-commit --all
+    lola = log --graph --decorate --pretty=oneline --abbrev-commit --exclude=refs/wt-backup/* --all
     po = !git push -u origin $(git branch --show-current)
     # we need to force delete here because of all of our squashing
     pb = !git branch -vv | grep ': gone]' | awk '{print $1}' | xargs -r git branch -D
@@ -70,6 +70,10 @@
     features = mellow-barbet
     hyperlinks = true
 {{- end }}
+
+[log]
+    # worktrunk (wt) backup refs
+    excludeDecoration = refs/wt-backup/*
 
 [merge]
     conflictStyle = zdiff3
