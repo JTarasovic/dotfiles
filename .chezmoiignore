@@ -6,6 +6,11 @@ scripts/
 system/
 machines/
 .pre-commit-config.yaml
+
+{{ if not (stat (joinPath .chezmoi.sourceDir "machines" .chezmoi.hostname "mise.toml")) -}}
+# No machines/<hostname>/mise.toml yet: leave this machine's mise config alone
+.config/mise/config.toml
+{{ end -}}
 .shellcheckrc
 README.md
 TODO.md

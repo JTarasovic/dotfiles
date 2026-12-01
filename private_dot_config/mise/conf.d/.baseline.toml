@@ -1,0 +1,31 @@
+# Managed by chezmoi: tools the managed config depends on (templates gate on
+# lookPath for these, nvim/telescope build with them). Loaded before the
+# unmanaged ~/.config/mise/config.toml, which `mise use -g` writes to and which
+# overrides anything here. Per-machine tools and settings go there.
+
+[tools]
+bat = "latest"
+chezmoi = "latest"
+delta = "latest"
+fd = "latest"
+gh = "latest"
+jq = "latest"
+node = "latest" # npm-based LSPs; `lookPath "npm"`
+ripgrep = "latest"
+shellcheck = "latest" # scripts/lint-shell.sh
+shfmt = "latest"
+worktrunk = "latest"
+
+# Linux/macOS get these from the system package manager.
+cmake = { version = "latest", os = ["windows"] } # telescope-fzf-native build
+fzf = { version = "latest", os = ["windows"] }
+neovim = { version = "latest", os = ["windows"] }
+starship = { version = "latest", os = ["windows"] }
+tree-sitter = { version = "latest", os = ["windows"] }
+
+[settings]
+# Keep versions `mise upgrade` replaced; prune explicitly with `mise prune`.
+upgrade.auto_prune = false
+
+[settings.github]
+credential_command = "gh auth token"

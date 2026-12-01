@@ -96,13 +96,23 @@ Many template blocks are gated on `{{ if (eq .chezmoi.os "darwin") }}` / `{{ if 
 - `.gitattributes` forces LF so `core.autocrlf` can't check scripts out as CRLF.
 - `~/.gitconfig` ends with `[include] path = ~/.gitconfig.local` (unmanaged) for per-machine overrides such as a work email.
 
-## Per-machine staging (`machines/`)
+## mise (`machines/` and the shared baseline)
 
-Configs that differ wildly between machines (mise first) are staged before being managed: each machine copies its config into `machines/<hostname>/` and commits it (this repo is public, so read the diff for secrets first). chezmoi never deploys `machines/`.
+Like the nvim lockfile, mise config is symlinked into the source dir so mise's own writes (`mise use -g`, `mise unuse -g`, `mise settings set`) land in the repo for review and commit; no `chezmoi add` or `apply` needed:
+
+| Target | Symlink to (source) | Holds |
+|---|---|---|
+| `~/.config/mise/conf.d/baseline.toml` | `private_dot_config/mise/conf.d/.baseline.toml` | Tools the managed config depends on, on every machine. Tools Linux/macOS get from the system package manager are `os = ["windows"]`. |
+| `~/.config/mise/config.toml` | `machines/<hostname>/mise.toml` | Everything per-machine (toolchains, LSPs, extras, machine-specific settings). |
+
+- mise loads `conf.d/` first and `config.toml` overrides it. `mise use -g <tool>` edits whichever file already defines the tool, else `config.toml`; keep each tool in only one of the two.
+- `<hostname>` is `.chezmoi.hostname`. A machine with no `machines/<hostname>/mise.toml` keeps its own unmanaged `config.toml` (`.chezmoiignore`). To opt a machine in (this repo is public, so read the diff for secrets first), then `chezmoi apply` to swap the file for the symlink:
 
 ```sh
-h=$(hostname | cut -d. -f1); mkdir -p "machines/$h" && cp ~/.config/mise/config.toml "machines/$h/mise.toml"
-``` Once every machine has a snapshot, consolidate into a managed template and keep per-machine extras in an unmanaged local file (for mise: `~/.config/mise/config.local.toml`).
+h=$(chezmoi execute-template '{{ .chezmoi.hostname }}'); mkdir -p "machines/$h" && cp ~/.config/mise/config.toml "machines/$h/mise.toml"
+```
+
+- Linux keeps `jq` and `fd` from pacman even though the baseline also installs them: the sway/systemd session PATH has no mise shims, and waybar scripts call `jq`.
 
 ## Secrets
 
