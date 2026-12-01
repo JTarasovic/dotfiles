@@ -1,0 +1,53 @@
+# Terminal styling for jq programs that render statusline segments: a Nord
+# truecolor palette plus usage-meter pieces matching starship's
+# [claude_context] module. Rendered by chezmoi from .chezmoidata/colors.toml
+# (edit the palette there), so colors are named by Nord slot: nord0 … nord15.
+#
+#   import "term" as t;
+#   "42%" | t::fg("nord14")          # green
+#   "91%" | t::fg("nord11"; true)    # bold red
+#   "42%" | t::by_pressure(42)       # green / yellow / bold red by usage
+#
+# Keep this one flat module for now. jq 1.8.2 trips an internal assertion
+# ("Unknown function type") when a function reached through a module's own
+# import calls a sibling, so a meter module importing an ansi module crashes
+# (jqlang/jq#3597, #3636). Fixed on master by jqlang/jq#3620; split it once a
+# release after 1.8.2 is out.
+
+def palette: {{ .colors | toJson }};
+
+# "#a3be8c" -> "163;190;140"
+def _rgb: ltrimstr("#") | ascii_downcase | explode
+  | map(if . >= 97 then . - 87 else . - 48 end)
+  | [range(0; 6; 2) as $i | .[$i] * 16 + .[$i + 1] | tostring]
+  | join(";");
+
+def fg($name; $bold):
+  "\u001b[\(if $bold then "1;" else "" end)38;2;\(palette[$name] | _rgb)m\(.)\u001b[0m";
+def fg($name): fg($name; false);
+
+def dim: fg("nord3");
+
+# Style the input text by a used-percentage: green, yellow from 60, bold red
+# from 80.
+def by_pressure($pct):
+  if   $pct >= 80 then fg("nord11"; true)
+  elif $pct >= 60 then fg("nord13")
+  else                 fg("nord14") end;
+
+# Percentage -> 5 cells: full blocks, a partial once the remainder passes a
+# quarter cell, light shade for the rest.
+def gauge:
+  (. / 100 * 5) as $f
+  | ($f | floor) as $full
+  | (if $f - $full >= 0.25 then 1 else 0 end) as $part
+  | ("█" * $full // "") + ("▒" * $part // "") + ("░" * (5 - $full - $part) // "");
+
+# Unix epoch seconds -> " 1h29m" (dimmed), or "" once the moment has passed.
+def countdown:
+  ((. - now) / 60 | floor) as $mins
+  | ($mins / 60 | floor) as $hours
+  | if $mins <= 0 then ""
+    else " " + (if   $hours >= 24 then "\($hours / 24 | floor)d\($hours % 24)h"
+                elif $hours > 0   then "\($hours)h\($mins % 60)m"
+                else                   "\($mins)m" end | dim) end;

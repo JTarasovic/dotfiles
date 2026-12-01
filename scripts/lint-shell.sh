@@ -12,6 +12,7 @@
 #   - shellcheck --severity=warning on plain bash/sh scripts and rendered templates.
 #   - shfmt -d (check-only, never modifies files) on plain bash/sh scripts.
 #   - Zsh files: render-only validation via `chezmoi cat` (shellcheck has no zsh support).
+#   - jq modules/programs under private_dot_config/jq: compile check (rendered first).
 #   - shfmt is NOT run on rendered templates (diffs can't be applied back to source).
 #   - Vendored/third-party files are skipped.
 set -euo pipefail
@@ -45,7 +46,7 @@ fail=0
 # "command not found" per file.
 if [[ $LIST_ONLY == false ]]; then
     missing=()
-    for tool in shellcheck shfmt chezmoi; do
+    for tool in shellcheck shfmt chezmoi jq; do
         command -v "$tool" > /dev/null 2>&1 || missing+=("$tool")
     done
     if ((${#missing[@]} > 0)); then
@@ -217,6 +218,59 @@ for target in "${ZSH_TEMPLATES[@]}"; do
         fail=1
     fi
 done
+echo
+
+# ── Bucket 5: jq modules and programs — compile check ───────────────────────
+
+echo "── jq (compile check) ──"
+
+# ~/.config/jq holds shared modules at its top level and programs in
+# subdirectories. Render the tree into a temp lib so templated modules resolve,
+# then compile each with no input: jq compiles the whole program (imports
+# included) before reading stdin, so errors surface without the program
+# running. A program fed --arg/--argjson values declares them in a header line,
+# `# args: $name ...`; only those are bound, so a misspelled variable still
+# fails.
+JQ_SRC="$REPO_ROOT/private_dot_config/jq"
+jq_lib=$(mktemp -d)
+trap 'rm -rf "$jq_lib"' EXIT
+
+while IFS= read -r f; do
+    rel=${f#"$JQ_SRC/"}
+    if [[ $LIST_ONLY == true ]]; then
+        echo "  [jq] private_dot_config/jq/$rel"
+        continue
+    fi
+    out="$jq_lib/${rel%.tmpl}"
+    mkdir -p "$(dirname "$out")"
+    if [[ $f == *.tmpl ]]; then
+        render_template "private_dot_config/jq/$rel" > "$out" || {
+            echo "  ✗ FAIL: template rendering error: $rel"
+            fail=1
+        }
+    else
+        cp "$f" "$out"
+    fi
+done < <(find "$JQ_SRC" -type f | sort)
+
+if [[ $LIST_ONLY == false ]]; then
+    while IFS= read -r f; do
+        rel=${f#"$jq_lib/"}
+        echo "  Checking: private_dot_config/jq/$rel"
+        if [[ $rel == */* ]]; then
+            jq_args=()
+            for v in $(sed -n 's/^# args://p' "$f"); do
+                jq_args+=(--arg "${v#\$}" "")
+            done
+            jq_args+=(-f "$f")
+        else
+            jq_args=("import \"${rel%.jq}\" as _; .")
+        fi
+        if ! jq -L "$jq_lib" "${jq_args[@]}" < /dev/null 2>&1; then
+            fail=1
+        fi
+    done < <(find "$jq_lib" -name '*.jq' | sort)
+fi
 echo
 
 # ── Result ────────────────────────────────────────────────────────────────────
