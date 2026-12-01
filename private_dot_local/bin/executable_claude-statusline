@@ -17,9 +17,18 @@
 # `resets_at` is Unix epoch seconds, so the countdown is derived -- omitted once
 # the window has already rolled over. Only the 5-hour window shows one; the
 # weekly reset is always the same day, so it earns no space.
+#
+# CODEX_LIMITS renders the ChatGPT plan windows compactly as `⌬ 5h%/7d%`
+# (same pressure colors, no gauges or countdown), from the
+# `rate_limits` snapshot codex writes into its session rollouts. Rollout names
+# start with a zero-padded timestamp under YYYY/MM/DD dirs, so the last glob
+# match is the most recently *started* session (no subprocess); a resumed older
+# session can hold newer numbers, which we accept. Codex archives old sessions
+# out of sessions/, so the glob stays small. A window whose resets_at has passed
+# shows 0%, since the snapshot predates the rollover.
 payload=$(cat)
 
-CLAUDE_LIMITS=$(printf '%s' "$payload" | jq -r '
+jq_defs='
   def dim: "\u001b[38;2;76;86;106m\(.)\u001b[0m";
   def color: if   . >= 80 then "\u001b[1;38;2;191;97;106m"
              elif . >= 60 then "\u001b[38;2;235;203;139m"
@@ -41,10 +50,28 @@ CLAUDE_LIMITS=$(printf '%s' "$payload" | jq -r '
     | .used_percentage as $pct
     | ($label | dim) + " \($pct | color)\($pct | gauge) \($pct | round)%\u001b[0m"
       + (if $countdown then (.resets_at // 0 | eta) else "" end);
+'
+
+CLAUDE_LIMITS=$(printf '%s' "$payload" | jq -r "$jq_defs"'
   .rate_limits // {}
   | [ (.five_hour | window("5h"; true)), (.seven_day | window("7d"; false)) ]
   | join(" ")
 ' 2> /dev/null)
 export CLAUDE_LIMITS
+
+set -- "$HOME"/.codex/sessions/*/*/*/rollout-*.jsonl
+for rollout; do :; done # leaves the last match
+if [ -f "$rollout" ]; then
+    CODEX_LIMITS=$(grep -F '"rate_limits":{' "$rollout" | tail -n 1 | jq -r "$jq_defs"'
+    def pct: select(. != null)
+      | (if (.resets_at // 0) > now then .used_percent else 0 end) as $p
+      | "\($p | color)\($p | round)%\u001b[0m";
+    .payload.rate_limits // {}
+    | [ (.primary | pct), (.secondary | pct) ]
+    | select(length > 0)
+    | ("⌬" | dim) + " " + join("/" | dim)
+  ' 2> /dev/null)
+    [ -n "$CODEX_LIMITS" ] && export CODEX_LIMITS
+fi
 
 printf '%s' "$payload" | starship statusline claude-code

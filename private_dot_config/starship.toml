@@ -321,7 +321,7 @@ bright-white  = "#ECEFF4"   # Nord6  — snow storm bright
 # ── Claude Code statusline ──────────────────────────────────────────────────
 
 [profiles]
-claude-code = "$git_branch$git_status$claude_model$claude_cost$claude_context${env_var.CLAUDE_LIMITS}"
+claude-code = "$git_branch$git_status$claude_model$claude_cost$claude_context${env_var.CLAUDE_LIMITS}${env_var.CODEX_LIMITS}"
 
 [claude_model]
 symbol = " "
@@ -348,6 +348,11 @@ display = [
 # exists in the wrapper's environment.
 [env_var.CLAUDE_LIMITS]
 format = "$env_value"
+
+# ChatGPT plan usage from codex's latest session rollout; same wrapper, same
+# rendering. Only exported when there is something to show.
+[env_var.CODEX_LIMITS]
+format = " $env_value"
 
 [claude_cost]
 symbol = " "
