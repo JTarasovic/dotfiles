@@ -1,0 +1,15 @@
+# glow reads $XDG_CONFIG_HOME/glow/glow.yml (or $GLOW_CONFIG_HOME/glow.yml).
+# style name or JSON path. glow doesn't expand ~ when it loads a style file, so
+# the path is absolute.
+style: "{{ .chezmoi.homeDir }}/.config/glow/nord.json"
+# mouse support (TUI-mode only)
+mouse: false
+# use pager to display markdown
+pager: false
+# word-wrap at width
+width: 80
+# show all files, including hidden and ignored.
+all: false
+# load images over the network, i.e. from http(s) URLs. Off: fetching them
+# shares your IP address with the image's host.
+loadRemoteImages: false

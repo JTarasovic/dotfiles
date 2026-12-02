@@ -1,0 +1,205 @@
+{{- /* glamour style for glow: the layout of glamour's dark.json, recolored from .chezmoidata/colors.toml.
+     Comments use #616e88, the brightened nord3 Nord's own editor themes use, since nord3 is too dark to read on nord1. */ -}}
+{
+  "document": {
+    "block_prefix": "\n",
+    "block_suffix": "\n",
+    "color": "{{ .colors.nord4 }}",
+    "margin": 2
+  },
+  "block_quote": {
+    "indent": 1,
+    "indent_token": "│ ",
+    "color": "{{ .colors.nord9 }}",
+    "italic": true
+  },
+  "paragraph": {},
+  "list": {
+    "level_indent": 2
+  },
+  "heading": {
+    "block_suffix": "\n",
+    "color": "{{ .colors.nord8 }}",
+    "bold": true
+  },
+  "h1": {
+    "prefix": " ",
+    "suffix": " ",
+    "color": "{{ .colors.nord6 }}",
+    "background_color": "{{ .colors.nord10 }}",
+    "bold": true
+  },
+  "h2": {
+    "prefix": "## "
+  },
+  "h3": {
+    "prefix": "### ",
+    "color": "{{ .colors.nord7 }}"
+  },
+  "h4": {
+    "prefix": "#### ",
+    "color": "{{ .colors.nord9 }}"
+  },
+  "h5": {
+    "prefix": "##### ",
+    "color": "{{ .colors.nord9 }}"
+  },
+  "h6": {
+    "prefix": "###### ",
+    "color": "{{ .colors.nord3 }}",
+    "bold": false
+  },
+  "text": {},
+  "strikethrough": {
+    "crossed_out": true
+  },
+  "emph": {
+    "italic": true
+  },
+  "strong": {
+    "bold": true,
+    "color": "{{ .colors.nord6 }}"
+  },
+  "hr": {
+    "color": "{{ .colors.nord3 }}",
+    "format": "\n--------\n"
+  },
+  "item": {
+    "block_prefix": "• "
+  },
+  "enumeration": {
+    "block_prefix": ". ",
+    "color": "{{ .colors.nord9 }}"
+  },
+  "task": {
+    "ticked": "[✓] ",
+    "unticked": "[ ] "
+  },
+  "link": {
+    "color": "{{ .colors.nord9 }}",
+    "underline": true
+  },
+  "link_text": {
+    "color": "{{ .colors.nord8 }}",
+    "bold": true
+  },
+  "image": {
+    "color": "{{ .colors.nord15 }}",
+    "underline": true
+  },
+  "image_text": {
+    "color": "{{ .colors.nord3 }}",
+    "format": "Image: {{ "{{.text}}" }} →"
+  },
+  "code": {
+    "prefix": " ",
+    "suffix": " ",
+    "color": "{{ .colors.nord13 }}",
+    "background_color": "{{ .colors.nord1 }}"
+  },
+  "code_block": {
+    "color": "{{ .colors.nord4 }}",
+    "margin": 2,
+    "chroma": {
+      "text": {
+        "color": "{{ .colors.nord4 }}"
+      },
+      "error": {
+        "color": "{{ .colors.nord6 }}",
+        "background_color": "{{ .colors.nord11 }}"
+      },
+      "comment": {
+        "color": "#616e88"
+      },
+      "comment_preproc": {
+        "color": "{{ .colors.nord10 }}"
+      },
+      "keyword": {
+        "color": "{{ .colors.nord9 }}",
+        "bold": true
+      },
+      "keyword_reserved": {
+        "color": "{{ .colors.nord9 }}",
+        "bold": true
+      },
+      "keyword_namespace": {
+        "color": "{{ .colors.nord9 }}"
+      },
+      "keyword_type": {
+        "color": "{{ .colors.nord9 }}"
+      },
+      "operator": {
+        "color": "{{ .colors.nord9 }}"
+      },
+      "punctuation": {
+        "color": "{{ .colors.nord6 }}"
+      },
+      "name": {
+        "color": "{{ .colors.nord4 }}"
+      },
+      "name_builtin": {
+        "color": "{{ .colors.nord9 }}"
+      },
+      "name_tag": {
+        "color": "{{ .colors.nord9 }}"
+      },
+      "name_attribute": {
+        "color": "{{ .colors.nord7 }}"
+      },
+      "name_class": {
+        "color": "{{ .colors.nord7 }}",
+        "bold": true
+      },
+      "name_constant": {
+        "color": "{{ .colors.nord7 }}"
+      },
+      "name_decorator": {
+        "color": "{{ .colors.nord12 }}"
+      },
+      "name_exception": {
+        "color": "{{ .colors.nord11 }}"
+      },
+      "name_function": {
+        "color": "{{ .colors.nord8 }}"
+      },
+      "name_other": {},
+      "literal": {},
+      "literal_number": {
+        "color": "{{ .colors.nord15 }}"
+      },
+      "literal_date": {},
+      "literal_string": {
+        "color": "{{ .colors.nord14 }}"
+      },
+      "literal_string_escape": {
+        "color": "{{ .colors.nord13 }}"
+      },
+      "generic_deleted": {
+        "color": "{{ .colors.nord11 }}"
+      },
+      "generic_emph": {
+        "italic": true
+      },
+      "generic_inserted": {
+        "color": "{{ .colors.nord14 }}"
+      },
+      "generic_strong": {
+        "bold": true
+      },
+      "generic_subheading": {
+        "color": "{{ .colors.nord8 }}"
+      },
+      "background": {
+        "background_color": "{{ .colors.nord1 }}"
+      }
+    }
+  },
+  "table": {},
+  "definition_list": {},
+  "definition_term": {},
+  "definition_description": {
+    "block_prefix": "\n🠶 "
+  },
+  "html_block": {},
+  "html_span": {}
+}

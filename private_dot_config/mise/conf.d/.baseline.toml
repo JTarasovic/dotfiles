@@ -10,6 +10,7 @@ delta = "latest"
 fd = "latest"
 gh = "latest"
 hyperfine = "latest" # benchmarking (see CLAUDE.md)
+glow = "latest" # markdown viewer; config in ~/.config/glow
 jq = "latest"
 node = "latest" # npm-based LSPs; `lookPath "npm"`
 ripgrep = "latest"
