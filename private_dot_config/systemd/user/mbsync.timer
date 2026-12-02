@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync the local Maildir with IMAP periodically
+Documentation=man:mbsync(1)
+
+[Timer]
+OnStartupSec=30s
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target

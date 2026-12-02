@@ -1,0 +1,11 @@
+[Unit]
+Description=Sync the local Maildir with IMAP (mbsync)
+Documentation=man:mbsync(1)
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Accounts and credentials live in ~/.config/isyncrc (local, not managed).
+ExecStart=/usr/bin/mbsync --all
+IOSchedulingClass=idle
+Slice=background.slice
