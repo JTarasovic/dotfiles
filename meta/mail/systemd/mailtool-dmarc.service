@@ -1,0 +1,11 @@
+# Not managed by chezmoi: link from the repo with
+#   systemctl --user link ~/.local/share/chezmoi/meta/mail/systemd/mailtool-dmarc.{service,timer}
+[Unit]
+Description=mailtool: ingest DMARC reports, check ignored unsubscribes
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Absolute path: the systemd user session has no mise shims on PATH.
+ExecStart=%h/.local/bin/mailtool dmarc ingest --file-to --notify
+ExecStart=%h/.local/bin/mailtool unsub check --notify
