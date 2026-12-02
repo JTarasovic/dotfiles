@@ -4,6 +4,16 @@ Tooling for the local Maildir that mbsync syncs and aerc reads: DMARC aggregate
 reports, sender stats, and bulk unsubscribe. Python 3.11+, standard library only.
 Nothing here is deployed by chezmoi (see `../README.md`).
 
+## Maildir
+
+mbsync (`isync`) syncs one Maildir per Runbox account into `~/Mail/<account>`,
+and aerc reads those Maildirs instead of IMAP.
+
+- `~/.config/isyncrc` is local and not managed, because it holds the IMAP usernames.
+  Passwords come from the same Secret Service entries as aerc's `accounts.conf`.
+- `mbsync.{service,timer}` are managed in `~/.config/systemd/user` and run 2 min after the previous sync finishes.
+- aerc's `check-mail-cmd` starts `mbsync.service`, so `:check-mail` syncs on demand.
+
 ## Install
 
 ```sh
@@ -78,13 +88,17 @@ from a single message, use aerc's built-in `:unsubscribe`.
 
 ## Timer
 
-`systemd/mailtool-dmarc.{service,timer}` runs hourly. It ingests and files new
-reports, then runs `unsub check`, and sends a dunst notification on DMARC
+`systemd/mailtool-dmarc.{service,timer}` runs hourly. It ingests new reports
+and moves their emails to Trash (`--file-to Trash`; the sqlite DB keeps the
+parsed data), then runs `unsub check`, and sends a dunst notification on DMARC
 failures or ignored unsubscribes.
+
+The timer doesn't see the shell's `MAILTOOL_MAILDIR` (set in `~/.env.sh`), so a
+chezmoi-managed drop-in, `~/.config/systemd/user/mailtool-dmarc.service.d/override.conf`,
+points it at `~/Mail/Personal`.
 
 ```sh
 systemctl --user link ~/.local/share/chezmoi/meta/mail/systemd/mailtool-dmarc.{service,timer}
-systemctl --user edit mailtool-dmarc.service   # if needed: [Service] Environment=MAILTOOL_MAILDIR=%h/Mail/<account>
 systemctl --user enable --now mailtool-dmarc.timer
 systemctl --user start mailtool-dmarc.service && journalctl --user -u mailtool-dmarc -e
 ```

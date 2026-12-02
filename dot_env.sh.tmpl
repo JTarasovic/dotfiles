@@ -31,6 +31,10 @@ export EDITOR={{ lookPath "nvim" | squote }}
 {{- end }}
 export USER_LS_COLORS="$LS_COLORS"
 export LESS='-R'
+{{ if lookPath "mailtool" -}}
+# mbsync syncs one Maildir per account under ~/Mail; DMARC reports land in Personal
+export MAILTOOL_MAILDIR="$HOME/Mail/Personal"
+{{- end }}
 {{- else -}}
 # linux env skipped
 {{- end }}
