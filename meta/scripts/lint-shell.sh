@@ -3,9 +3,9 @@
 #
 # Called by:
 #   - pre-commit framework:    pre-commit run shell-guardrails
-#   - Claude Code Stop hook:   scripts/claude-stop-lint.sh
+#   - Claude Code Stop hook:   meta/scripts/claude-stop-lint.sh
 #
-# Usage: scripts/lint-shell.sh [--list]
+# Usage: meta/scripts/lint-shell.sh [--list]
 #   --list   Print which files are in each linting bucket, then exit (no checks run).
 #
 # Policy (enforced):
@@ -18,7 +18,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
@@ -122,12 +122,12 @@ lint_plain_file() {
     esac
 }
 
-# ── Bucket 1: Dev scripts (scripts/*.sh) ─────────────────────────────────────
+# ── Bucket 1: Dev scripts (meta/scripts/*.sh) ────────────────────────────────
 
-echo "── Dev scripts (scripts/) ──"
+echo "── Dev scripts (meta/scripts/) ──"
 while IFS= read -r f; do
     lint_plain_file "$f"
-done < <(find "$REPO_ROOT/scripts" -name "*.sh" | sort)
+done < <(find "$REPO_ROOT/meta/scripts" -name "*.sh" | sort)
 echo
 
 # ── Bucket 2: Plain scripts (lint directly, no rendering) ─────────────────────

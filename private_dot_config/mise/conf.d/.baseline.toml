@@ -13,7 +13,7 @@ hyperfine = "latest" # benchmarking (see CLAUDE.md)
 jq = "latest"
 node = "latest" # npm-based LSPs; `lookPath "npm"`
 ripgrep = "latest"
-shellcheck = "latest" # scripts/lint-shell.sh
+shellcheck = "latest" # meta/scripts/lint-shell.sh
 shfmt = "latest"
 worktrunk = "latest"
 

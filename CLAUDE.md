@@ -76,6 +76,12 @@ This means the rendered shell files adapt to whatever tools are installed at app
 - `.chezmoiignore` — files excluded from management; OS-conditional (Linux-only files are excluded on macOS and Windows)
 - `helpers/` — shell scripts executed at template render time via `{{ output "helpers/..." }}`; not deployed to `$HOME`
 - `private_dot_local/bin/executable___chezmoi_post_apply.tmpl` — post-apply hook that regenerates zsh completions for installed tools
+- `meta/` — everything that is not a dotfile and that chezmoi never reads (see `meta/README.md`):
+  - `meta/mail/`: `mailtool`, the Python tool for the aerc/mbsync Maildir
+  - `meta/scripts/`: lint tooling, run by pre-commit and by the Claude Stop hook
+  - `meta/TODO.md`
+
+  chezmoi ignores `meta/` entirely. `helpers/`, `system/` and `machines/` are different: chezmoi reads them through `output`, `include` and symlinks. Put new repo-only files here, not at the top level, unless a tool requires them at the root (`.pre-commit-config.yaml`, `.shellcheckrc`, `.config/wt.toml`).
 
 ## OS Handling
 

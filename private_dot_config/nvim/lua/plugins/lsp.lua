@@ -30,7 +30,7 @@ end
 -- desired LSPs and configs
 local servers = {
     bashls = {
-        -- Match scripts/lint-shell.sh / cmetf: shfmt -bn -ci -sr -s (indent width
+        -- Match meta/scripts/lint-shell.sh / cmetf: shfmt -bn -ci -sr -s (indent width
         -- comes from the editor's expandtab/shiftwidth, already 4 here).
         settings = {
             bashIde = {

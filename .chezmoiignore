@@ -2,9 +2,10 @@
 .config/wt.toml
 **/CLAUDE.md
 helpers/
-scripts/
 system/
 machines/
+meta/
+meta/**
 .pre-commit-config.yaml
 
 {{ if not (stat (joinPath .chezmoi.sourceDir "machines" .chezmoi.hostname "mise.toml")) -}}
@@ -13,7 +14,6 @@ machines/
 {{ end -}}
 .shellcheckrc
 README.md
-TODO.md
 
 {{ if ne .chezmoi.os "linux" -}}
 # ── Linux-only (Wayland desktop, systemd, pacman) ───────────────────────────

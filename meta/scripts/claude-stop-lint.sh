@@ -32,7 +32,7 @@ REPO_ROOT=$(git rev-parse --show-toplevel 2> /dev/null) || {
 # Pattern matches source paths that lint-shell.sh cares about.
 # sed splits porcelain v1 rename lines (`R  old -> new`) into two separate lines
 # so the $-anchored extensions match both the old and new path.
-SHELL_PATTERN='\.(tmpl|sh)$|private_dot_local/bin/executable_|\.chezmoitemplates/|^helpers/|^scripts/'
+SHELL_PATTERN='\.(tmpl|sh)$|private_dot_local/bin/executable_|\.chezmoitemplates/|^helpers/|^meta/scripts/'
 
 if ! git -C "$REPO_ROOT" status --porcelain 2> /dev/null \
     | cut -c4- \
@@ -42,11 +42,11 @@ if ! git -C "$REPO_ROOT" status --porcelain 2> /dev/null \
 fi
 
 # ── Run lint ──────────────────────────────────────────────────────────────────
-LINT_SCRIPT="$REPO_ROOT/scripts/lint-shell.sh"
+LINT_SCRIPT="$REPO_ROOT/meta/scripts/lint-shell.sh"
 
 if [[ ! -x $LINT_SCRIPT ]]; then
     printf 'warning: lint script not found or not executable: %s\n' "$LINT_SCRIPT" >&2
-    printf 'hint: ensure scripts/ is committed and scripts/*.sh are chmod +x.\n' >&2
+    printf 'hint: ensure meta/scripts/ is committed and meta/scripts/*.sh are chmod +x.\n' >&2
     exit 0
 fi
 

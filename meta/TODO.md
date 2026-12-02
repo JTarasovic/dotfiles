@@ -6,4 +6,4 @@
 
 ## Backburner
 
-- [ ] Local mail copy for aerc: mbsync (isync) -> Maildir on a timer, aerc maildir/notmuch backend (Runbox IMAP is slow from here)
+- [x] Local mail copy for aerc: mbsync (isync) -> Maildir on a timer, aerc maildir/notmuch backend (Runbox IMAP is slow from here)
