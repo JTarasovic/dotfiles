@@ -349,8 +349,8 @@ display = [
 [env_var.CLAUDE_LIMITS]
 format = "$env_value"
 
-# ChatGPT plan usage from codex's latest session rollout; same wrapper, same
-# rendering. Only exported when there is something to show.
+# ChatGPT plan usage from ChatGPT's usage endpoint (cached; see the wrapper);
+# same wrapper, same rendering. Only exported when there is something to show.
 [env_var.CODEX_LIMITS]
 format = " $env_value"
 

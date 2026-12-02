@@ -12,23 +12,49 @@
 # The rendering itself lives in jq programs under ~/.config/jq/statusline/,
 # built on the shared ~/.config/jq modules (palette, gauges, countdowns).
 #
-# CODEX_LIMITS comes from the `rate_limits` snapshot codex writes into its
-# session rollouts. Rollout names start with a zero-padded timestamp under
-# YYYY/MM/DD dirs, so the last glob match is the most recently *started*
-# session (no subprocess); a resumed older session can hold newer numbers,
-# which we accept. Codex archives old sessions out of sessions/, so the glob
-# stays small.
+# CODEX_LIMITS comes from ChatGPT's usage endpoint, the one codex's /status
+# reads. Session rollouts only get a `rate_limits` snapshot when a *local*
+# session runs, so work done in the desktop app or the cloud (reviews) never
+# moved them. A network call is too slow for every render, so the response is
+# cached and refreshed in the background once the cache is CODEX_TTL_MIN
+# minutes old; the mtime is bumped before the fetch so concurrent renders don't
+# pile up requests, and a failed fetch (e.g. an expired token, which codex
+# renews on its next run) leaves the old numbers until the next try. Only
+# `.rate_limit` is stored: the response also carries the account email.
+#
+# Without a cache yet, fall back to the snapshot in the newest rollout. Rollout
+# names start with a zero-padded timestamp under YYYY/MM/DD dirs, so the last
+# glob match is the most recently *started* session (no subprocess).
 payload=$(cat)
 lib=$HOME/.config/jq
+codex_cache=${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline/codex-usage.json
+CODEX_TTL_MIN=2
 
 CLAUDE_LIMITS=$(printf '%s' "$payload" | jq -L "$lib" -rf "$lib/statusline/claude-limits.jq" 2> /dev/null)
 export CLAUDE_LIMITS
 
-set -- "$HOME"/.codex/sessions/*/*/*/rollout-*.jsonl
-for rollout; do :; done # leaves the last match
-if [ -f "$rollout" ]; then
-    CODEX_LIMITS=$(grep -F '"rate_limits":{' "$rollout" | tail -n 1 | jq -L "$lib" -rf "$lib/statusline/codex-limits.jq" 2> /dev/null)
-    [ -n "$CODEX_LIMITS" ] && export CODEX_LIMITS
+codex_refresh() {
+    auth=$HOME/.codex/auth.json
+    tmp=$codex_cache.$$
+    # Headers go through stdin (-H @-) so the token never shows in a process list.
+    jq -r '.tokens | "Authorization: Bearer \(.access_token)", "ChatGPT-Account-Id: \(.account_id)"' "$auth" \
+        | curl -fsS -m 10 -H @- -H 'User-Agent: codex-cli' https://chatgpt.com/backend-api/wham/usage \
+        | jq -ce '.rate_limit | select(.primary_window)' > "$tmp" \
+        && mv -f "$tmp" "$codex_cache"
+    rm -f "$tmp"
+}
+
+if [ -f "$HOME/.codex/auth.json" ] && [ -z "$(find "$codex_cache" -mmin "-$CODEX_TTL_MIN" 2> /dev/null)" ]; then
+    mkdir -p "${codex_cache%/*}" && touch "$codex_cache" \
+        && { (codex_refresh) < /dev/null > /dev/null 2>&1 & }
 fi
+
+[ -s "$codex_cache" ] && CODEX_LIMITS=$(jq -L "$lib" -rf "$lib/statusline/codex-limits.jq" "$codex_cache" 2> /dev/null)
+if [ -z "${CODEX_LIMITS:-}" ]; then
+    set -- "$HOME"/.codex/sessions/*/*/*/rollout-*.jsonl
+    for rollout; do :; done # leaves the last match
+    [ -f "$rollout" ] && CODEX_LIMITS=$(grep -F '"rate_limits":{' "$rollout" | tail -n 1 | jq -L "$lib" -rf "$lib/statusline/codex-limits.jq" 2> /dev/null)
+fi
+[ -n "${CODEX_LIMITS:-}" ] && export CODEX_LIMITS
 
 printf '%s' "$payload" | starship statusline claude-code
