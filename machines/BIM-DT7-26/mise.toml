@@ -11,4 +11,4 @@ uv = "latest"
 
 [settings]
 minimum_release_age_excludes = ["packslip:github.com/JTarasovic/docgraph"]
-trusted_config_paths = ['C:\Users\j.tarasovic\Development\docgraph']
+trusted_config_paths = ['D:\Development\af', 'D:\Development\docgraph']
