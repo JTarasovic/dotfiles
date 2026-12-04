@@ -17,6 +17,9 @@
 {{-   end -}}
 {{- end -}}
 
+{{- /* Keeps a non-default source dir (`chezmoi init --source <dir>`) across re-inits. */}}
+sourceDir = {{ .chezmoi.sourceDir | quote }}
+
 {{- if ne .chezmoi.os "windows" }}
 # bash script that writes zsh completions; nothing to run it with on Windows
 [hooks.apply.post]
