@@ -34,10 +34,11 @@ REPO_ROOT=$(git rev-parse --show-toplevel 2> /dev/null) || {
 # so the $-anchored extensions match both the old and new path.
 SHELL_PATTERN='\.(tmpl|sh)$|private_dot_local/bin/executable_|\.chezmoitemplates/|^helpers/|^meta/scripts/'
 
-if ! git -C "$REPO_ROOT" status --porcelain 2> /dev/null \
-    | cut -c4- \
-    | sed 's/ -> /\n/' \
-    | grep -qE "$SHELL_PATTERN"; then
+if ! grep -qE "$SHELL_PATTERN" < <(
+    git -C "$REPO_ROOT" status --porcelain 2> /dev/null \
+        | cut -c4- \
+        | sed 's/ -> /\n/'
+); then
     exit 0
 fi
 
