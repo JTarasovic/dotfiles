@@ -52,6 +52,9 @@ def cmd_unsub(cfg: Config, args) -> int:
     if args.keys:
         print(f"mailtool: unsub {args.action} takes no arguments: {' '.join(args.keys)}", file=sys.stderr)
         return 2
+    if args.select and args.list:
+        print("mailtool: --select and --list don't mix", file=sys.stderr)
+        return 2
     if args.action == "check":
         folders = _folders(cfg, args.folder)
         offenders = unsub.check(conn, folders, args.grace)
@@ -68,6 +71,7 @@ def cmd_unsub(cfg: Config, args) -> int:
         conn, cfg.maildir, _folders(cfg, names), cfg.trash,
         dry_run=args.dry_run, no_trash=args.no_trash, include_all=args.all,
         show_kept=args.show_kept, list_format=args.format if args.list else None,
+        select=args.select, yes=args.yes,
     )
 
 
@@ -154,6 +158,9 @@ def build_parser() -> argparse.ArgumentParser:
     u.add_argument("--show-kept", action="store_true", help="run: include groups on the keep list")
     u.add_argument("--list", action="store_true", help="run: print every candidate group and exit (no picker)")
     u.add_argument("--format", choices=["table", "json"], default="table", help="--list output format")
+    u.add_argument("--select", action="append", metavar="KEY",
+                   help="run: act on this group (key from --list) instead of picking; repeatable")
+    u.add_argument("-y", "--yes", action="store_true", help="run: don't ask for confirmation")
     u.add_argument("--grace", type=int, default=7, help="check: days to allow after unsubscribing (default 7)")
     u.add_argument("--notify", action="store_true", help="check: notify-send when offenders are found")
     u.set_defaults(func=cmd_unsub)

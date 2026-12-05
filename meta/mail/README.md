@@ -56,6 +56,7 @@ mailtool senders [--by size] [--group domain] [--since 90d] [--top 30]
 
 mailtool unsub [-A] [--dry-run] [--no-trash] [--all] [--show-kept]   # pick senders in fzf (INBOX; -A every folder)
 mailtool unsub --list [--format table|json]       # print candidates and exit: for scripts and agents
+mailtool unsub --select KEY... [-y] [--dry-run]    # act on given groups without the picker
 mailtool unsub check [--grace 7]                   # senders still mailing after you unsubscribed
 mailtool unsub keep|unkeep KEY...                  # hide/unhide a group (list:<id>, from:<addr>, or a bare address)
 mailtool unsub kept                                # show the keep list
@@ -98,7 +99,10 @@ prompt, `k 1 3`. Kept groups are hidden from `unsub` and `unsub check` until
 **Non-interactive:** `unsub --list` prints every candidate with its group key,
 method, message count, size and newest date, and changes nothing. With
 `--format json` each entry also carries the unsubscribe URL/mailto, the sender
-addresses and whether it is kept.
+addresses and whether it is kept. `--select KEY` (repeatable) then acts on
+those groups without the picker; `-y` skips the confirmation. If any key isn't
+found in the scanned folders, is on the keep list, or has no unsubscribe link
+(without `--all`), nothing happens and it exits 2.
 
 From aerc: `:term mailtool unsub` or `:term mailtool senders`. To unsubscribe
 from a single message, use aerc's built-in `:unsubscribe`.

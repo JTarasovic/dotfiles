@@ -183,6 +183,49 @@ class GroupTest(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(cli.main(["--maildir", str(self.root), "--db", str(db_path), "unsub", "check", "x"]), 2)
 
+    def test_select(self):
+        calls = []
+
+        class Fake(unsub.Actions):
+            def post(self, url):
+                calls.append(("post", url))
+                return True, "HTTP 200"
+
+        asked = []
+
+        def run(*keys, **kw):
+            out, err = io.StringIO(), io.StringIO()
+            rc = unsub.run(self.conn, self.root, maildir.select(self.root), "Trash", select=list(keys),
+                           picker=lambda gs: self.fail("picker opened"), actions=Fake(), out=out, err=err,
+                           confirm=lambda prompt: asked.append(prompt) or False, **kw)
+            return rc, out.getvalue(), err.getvalue()
+
+        # Any bad key fails the whole run before anything happens
+        unsub.keep(self.conn, [("from:digest@blog.io", None)])
+        rc, _, err = run("news.shop.com", "digest@blog.io", "list:club.org", "list:nope", yes=True)
+        self.assertEqual(rc, 2)
+        self.assertIn("from:digest@blog.io: on the keep list", err)
+        self.assertIn("list:club.org: no unsubscribe link", err)
+        self.assertIn("list:nope: no list mail", err)
+        self.assertEqual(calls, [])
+
+        # Without --yes it still asks (declined here)
+        rc, out, _ = run("news.shop.com")
+        self.assertEqual((rc, calls, len(asked)), (1, [], 1))
+
+        rc, out, _ = run("news.shop.com", "list:news.shop.com", dry_run=True)
+        self.assertEqual((rc, out.count("POST https://shop.com/new")), (0, 1))
+
+        rc, out, _ = run("news.shop.com", yes=True)
+        self.assertEqual((rc, calls, len(asked)), (0, [("post", "https://shop.com/new")], 1))
+        self.assertIn("one-click HTTP 200; 2 trashed", out)
+        self.assertEqual(len(list((self.trash / "cur").iterdir())), 2)
+
+        # --all lets a link-less group be trashed by key
+        rc, out, _ = run("list:club.org", yes=True, include_all=True)
+        self.assertEqual(rc, 0)
+        self.assertIn("no unsubscribe link; 1 trashed", out)
+
     def test_selection_parse(self):
         self.assertEqual(unsub._parse_selection("1 3-4,2 9", 4), [0, 2, 3, 1])
 

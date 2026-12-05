@@ -50,10 +50,6 @@ The aggregate reports (2022-02 to 2026-11) show legitimate mail passing through 
 - [ ] In the `_dmarc` TXT record, change `p=none` to `p=quarantine` (keep `rua`/`ruf`).
 - [ ] After a month or two of clean `mailtool dmarc report --failures`, change to `p=reject`.
 
-## mailtool unsub
-
-- [ ] `--select <key>...` to act on given groups without the picker, so an agent can work from `unsub --list --format json`
-
 ## mailtool DB backup
 
 `mailtool backup` and `meta/mail/systemd/mailtool-backup.{service,timer}` are written: a daily snapshot to `~/.local/state/mailtool/backups`, keeping 30, then `rclone sync` to Cloudflare R2 (free tier). Runbox Files was ruled out: see [docs/plans/mail-provider.md](docs/plans/mail-provider.md).

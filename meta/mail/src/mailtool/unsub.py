@@ -377,6 +377,40 @@ def _ask(prompt: str) -> bool:
         return False
 
 
+def _select(everything: list[Group], keys: list[str], include_all: bool) -> tuple[list[Group], list[str]]:
+    """Groups for explicit keys (`--select`). Any key that can't be acted on fails the whole run."""
+    by_key = {g.key: g for g in everything}
+    chosen, problems = [], []
+    for key in dict.fromkeys(map(normalize_key, keys)):
+        g = by_key.get(key)
+        if g is None:
+            problems.append(f"{key}: no list mail with this key in the scanned folders (try -A)")
+        elif g.kept:
+            problems.append(f"{key}: on the keep list (`mailtool unsub unkeep {key}` first)")
+        elif g.unsub.method == "none" and not include_all:
+            problems.append(f"{key}: no unsubscribe link (pass --all to trash it anyway)")
+        else:
+            chosen.append(g)
+    return chosen, problems
+
+
+def _pick_loop(conn, groups: list[Group], picker, dry_run: bool, out) -> list[Group]:
+    """Run the picker until it returns groups to unsubscribe; CTRL-K keeps and reopens."""
+    while True:
+        action, chosen = picker(groups)
+        if not chosen or action != "keep":
+            return chosen
+        if dry_run:
+            print("\n".join(f"would keep {g.key}" for g in chosen), file=out)
+        else:
+            keep(conn, [(g.key, g.label) for g in chosen])
+            print("\n".join(f"kept {g.key}" for g in chosen), file=out)
+        done = {g.key for g in chosen}
+        groups = [g for g in groups if g.key not in done]
+        if not groups:
+            return []
+
+
 def run(
     conn,
     root: Path,
@@ -387,45 +421,41 @@ def run(
     include_all: bool = False,
     show_kept: bool = False,
     list_format: str | None = None,
+    select: list[str] | None = None,
+    yes: bool = False,
     picker: Callable[[list[Group]], Picked] = pick,
     confirm: Callable[[str], bool] = _ask,
     actions: Actions | None = None,
     out=None,
+    err=None,
 ) -> int:
-    out = out or sys.stdout
+    out, err = out or sys.stdout, err or sys.stderr
     kept = kept_keys(conn)
-    groups = []
-    for g in collect_groups(maildir.iter_messages(folders), include_all):
+    everything = collect_groups(maildir.iter_messages(folders), include_all=True)
+    for g in everything:
         g.kept = g.key in kept
-        if show_kept or not g.kept:
-            groups.append(g)
+    groups = [g for g in everything if (include_all or g.unsub.method != "none") and (show_kept or not g.kept)]
     if list_format:
         print(render_list(groups, list_format), file=out)
         return 0
-    if not groups:
-        print("No list mail found.", file=out)
-        return 0
     trash = None if no_trash else maildir.resolve(root, trash_name)
-    while True:
-        action, chosen = picker(groups)
-        if not chosen:
-            return 0
-        if action != "keep":
-            break
-        if dry_run:
-            print("\n".join(f"would keep {g.key}" for g in chosen), file=out)
-        else:
-            keep(conn, [(g.key, g.label) for g in chosen])
-            print("\n".join(f"kept {g.key}" for g in chosen), file=out)
-        done = {g.key for g in chosen}
-        groups = [g for g in groups if g.key not in done]
+    if select is not None:
+        chosen, problems = _select(everything, select, include_all)
+        if problems:
+            print("\n".join(problems), file=err)
+            return 2
+    else:
         if not groups:
+            print("No list mail found.", file=out)
+            return 0
+        chosen = _pick_loop(conn, groups, picker, dry_run, out)
+        if not chosen:
             return 0
     print("\n".join(describe(g, trash) for g in chosen), file=out)
     if dry_run:
         print("\n(dry run: nothing done)", file=out)
         return 0
-    if not confirm(f"\nUnsubscribe from {len(chosen)} sender(s)? [y/N] "):
+    if not yes and not confirm(f"\nUnsubscribe from {len(chosen)} sender(s)? [y/N] "):
         return 1
     execute(conn, chosen, trash, actions or Actions(), out)
     return 0
