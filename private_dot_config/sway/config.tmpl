@@ -54,6 +54,12 @@ bindsym $mod+grave [urgent=latest] focus
 # kill focused window
 bindsym $mod+q kill
 
+# notifications (dunst can't grab keys itself on Wayland)
+bindsym $mod+n          exec dunstctl close
+bindsym $mod+Shift+n    exec dunstctl close-all
+bindsym $mod+Ctrl+n     exec dunstctl history-pop
+bindsym $mod+period     exec dunstctl context
+
 {{ if lookPath "rofi" -}}
 bindsym $mod+space exec rofi -show combi -run-command "uwsm app -- {cmd}"
 {{- else -}}

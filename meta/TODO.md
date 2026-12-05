@@ -56,12 +56,3 @@ The aggregate reports (2022-02 to 2026-11) show legitimate mail passing through 
 
 - [ ] Cloudflare: enable R2, create the `mailtool-backups` bucket and a bucket-scoped Object Read & Write token
 - [ ] Store the endpoint and keys in the Secret Service (and `personal.yaml`), then link, enable and test-run the timer (`meta/mail/README.md`, Backup)
-
-## Sway: lost X11 global key grabs
-
-Under i3, some tools grabbed keys themselves through X11. Wayland doesn't allow that, so those shortcuts silently stopped working after the sway migration. Dunst's `close = ctrl+space`, `close_all = ctrl+shift+space`, `history = ctrl+grave` and `context = ctrl+shift+period` in `private_dot_config/dunst/dunstrc.tmpl` now do nothing.
-
-The fix is `bindsym ... exec dunstctl close|close-all|history-pop|context` in `private_dot_config/sway/config.tmpl`. But a sway bind is always active, while dunst only grabbed the key while a notification was showing. `Ctrl+Space` would steal the tmux prefix and nvim-cmp completion, and `$mod+Space` is rofi.
-
-- [ ] Audit for other tools that relied on their own X11 key grabs (the removed i3 config is in `da34a2a^:private_dot_config/i3/config.tmpl`; also check app-level "global hotkey" settings)
-- [ ] Pick a dunst key scheme that doesn't collide (e.g. `$mod+n` / `$mod+Shift+n`), add the sway binds, and drop the dead shortcut lines from `dunstrc.tmpl`
