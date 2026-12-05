@@ -50,9 +50,7 @@ local servers = {
         filetypes = { 'yaml.docker-compose', 'dockerfile' },
         root_markers = { 'Dockerfile', 'docker-compose.yaml', 'docker-compose.yml', 'compose.yaml', 'compose.yml', '.git' },
     },
-    elixirls = {
-        cmd = { io.popen("which elixir-ls"):read() or "elixir-ls" },
-    },
+    elixirls = {},
     golangci_lint_ls = {
         on_attach = {}, -- doesn't support formatting
     },
