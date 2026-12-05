@@ -50,6 +50,7 @@ duckdb = "latest"
 "github:JTarasovic/docgraph" = { version = "latest", extract_all = "true" }
 cargo-binstall = "latest"
 "pipx:litecli" = "latest"
+"pipx:pre-commit" = "latest"
 
 [settings]
 experimental = true
