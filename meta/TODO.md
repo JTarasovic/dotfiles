@@ -65,9 +65,3 @@ The fix is `bindsym ... exec dunstctl close|close-all|history-pop|context` in `p
 
 - [ ] Audit for other tools that relied on their own X11 key grabs (the removed i3 config is in `da34a2a^:private_dot_config/i3/config.tmpl`; also check app-level "global hotkey" settings)
 - [ ] Pick a dunst key scheme that doesn't collide (e.g. `$mod+n` / `$mod+Shift+n`), add the sway binds, and drop the dead shortcut lines from `dunstrc.tmpl`
-
-## Sway: screen never turns off
-
-Under X11 something blanked the screen (probably xscreensaver, or X's own DPMS defaults). Under sway it stays on. `swayidle.service` (`private_dot_config/systemd/user/swayidle.service`) is enabled and running, but it only locks the screen after 10 minutes (that works) and never powers the outputs off.
-
-- [ ] Add a DPMS timeout to the swayidle unit, e.g. `timeout 900 'swaymsg "output * power off"' resume 'swaymsg "output * power on"'`, and choose the delay
