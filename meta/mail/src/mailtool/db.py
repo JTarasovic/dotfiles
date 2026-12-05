@@ -1,4 +1,4 @@
-"""SQLite state: DMARC reports, rDNS cache, unsubscribe history."""
+"""SQLite state: DMARC reports, rDNS cache, unsubscribe history, kept senders."""
 
 import sqlite3
 from pathlib import Path
@@ -52,6 +52,11 @@ CREATE TABLE IF NOT EXISTS unsubscribes (
     trashed         INTEGER
 );
 CREATE INDEX IF NOT EXISTS unsubscribes_key ON unsubscribes(group_key);
+CREATE TABLE IF NOT EXISTS kept (
+    group_key TEXT PRIMARY KEY,
+    label     TEXT,
+    kept_at   INTEGER
+);
 """
 
 

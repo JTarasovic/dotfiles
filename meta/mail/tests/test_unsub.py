@@ -1,4 +1,6 @@
+import contextlib
 import io
+import json
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -7,7 +9,7 @@ from pathlib import Path
 
 from helpers import make_folder, write_msg
 
-from mailtool import db, maildir, senders, unsub
+from mailtool import cli, db, maildir, senders, unsub
 from mailtool.unsub import parse_list_unsubscribe as plu
 
 
@@ -110,11 +112,76 @@ class GroupTest(unittest.TestCase):
     def test_run_dry_run_changes_nothing(self):
         out = io.StringIO()
         rc = unsub.run(self.conn, self.root, maildir.select(self.root), "Trash", dry_run=True,
-                       picker=lambda gs: gs, confirm=lambda _: self.fail("asked to confirm"), out=out)
+                       picker=lambda gs: ("unsub", gs), confirm=lambda _: self.fail("asked to confirm"), out=out)
         self.assertEqual(rc, 0)
         self.assertIn("POST https://shop.com/new", out.getvalue())
         self.assertEqual(len(list((self.inbox / "cur").iterdir())), 5)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM unsubscribes").fetchone()[0], 0)
+
+    def test_keep_list(self):
+        self.assertEqual(unsub.normalize_key("News@Shop.com"), "from:news@shop.com")
+        self.assertEqual(unsub.normalize_key("<news.shop.com>"), "list:news.shop.com")
+        self.assertEqual(unsub.normalize_key("list:x.org"), "list:x.org")
+
+        # CTRL-K in the picker keeps the group, then the picker reopens without it
+        seen = []
+
+        def picker(gs):
+            seen.append([g.key for g in gs])
+            if len(seen) == 1:
+                return "keep", [g for g in gs if g.key == "list:news.shop.com"]
+            return "unsub", []
+
+        out = io.StringIO()
+        rc = unsub.run(self.conn, self.root, maildir.select(self.root), "Trash", picker=picker, out=out)
+        self.assertEqual(rc, 0)
+        self.assertEqual(seen, [["list:news.shop.com", "from:digest@blog.io"], ["from:digest@blog.io"]])
+        self.assertEqual(unsub.kept_keys(self.conn), {"list:news.shop.com"})
+        self.assertIn("Shop <news@shop.com>", unsub.render_kept(self.conn))
+        self.assertEqual(len(list((self.inbox / "cur").iterdir())), 5)
+
+        # Hidden on the next run unless --show-kept
+        listed = io.StringIO()
+        unsub.run(self.conn, self.root, maildir.select(self.root), "Trash", list_format="json", out=listed)
+        self.assertEqual([g["key"] for g in json.loads(listed.getvalue())], ["from:digest@blog.io"])
+        listed = io.StringIO()
+        unsub.run(self.conn, self.root, maildir.select(self.root), "Trash", list_format="json", show_kept=True, out=listed)
+        rows = {g["key"]: g for g in json.loads(listed.getvalue())}
+        self.assertTrue(rows["list:news.shop.com"]["kept"])
+        self.assertEqual((rows["list:news.shop.com"]["method"], rows["list:news.shop.com"]["count"]), ("one-click", 2))
+
+        self.assertEqual(unsub.keep(self.conn, [("list:news.shop.com", None)]), 0)
+        self.assertEqual(unsub.unkeep(self.conn, ["list:news.shop.com", "list:nope"]), 1)
+        self.assertEqual(unsub.kept_keys(self.conn), set())
+
+    def test_check_ignores_kept(self):
+        self.conn.execute("INSERT INTO unsubscribes (group_key, method, unsubscribed_at) VALUES ('list:news.shop.com', 'web', 0)")
+        self.assertEqual([o["group_key"] for o in unsub.check(self.conn, maildir.select(self.root))], ["list:news.shop.com"])
+        unsub.keep(self.conn, [("list:news.shop.com", None)])
+        self.assertEqual(unsub.check(self.conn, maildir.select(self.root)), [])
+
+    def test_cli_scans_inbox_by_default(self):
+        archive = make_folder(self.root, "Archive")
+        write_msg(archive, {"From": "old@list.net", "List-Id": "<old.list.net>", "Subject": "x",
+                            "List-Unsubscribe": "<https://list.net/u>"})
+        db_path = self.root.parent / (self.root.name + ".db")
+        self.addCleanup(lambda: db_path.unlink(missing_ok=True))
+
+        def keys(*extra):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = cli.main(["--maildir", str(self.root), "--db", str(db_path), "unsub", "--list", "--format", "json", *extra])
+            self.assertEqual(rc, 0)
+            return {g["key"] for g in json.loads(buf.getvalue())}
+
+        self.assertNotIn("list:old.list.net", keys())
+        self.assertIn("list:old.list.net", keys("-A"))
+        self.assertEqual(keys("-f", "Archive"), {"list:old.list.net"})
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.main(["--db", str(db_path), "unsub", "keep", "old@list.net"]), 0)
+        self.assertNotIn("from:old@list.net", keys("-A"))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cli.main(["--maildir", str(self.root), "--db", str(db_path), "unsub", "check", "x"]), 2)
 
     def test_selection_parse(self):
         self.assertEqual(unsub._parse_selection("1 3-4,2 9", 4), [0, 2, 3, 1])

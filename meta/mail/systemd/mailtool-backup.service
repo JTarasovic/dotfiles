@@ -1,0 +1,23 @@
+# Not managed by chezmoi: link from the repo with
+#   systemctl --user link ~/.local/share/chezmoi/meta/mail/systemd/mailtool-backup.{service,timer}
+[Unit]
+Description=mailtool: snapshot the state DB and sync the snapshots to R2
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=MAILTOOL_BACKUP_DIR=%S/mailtool/backups
+Environment=MAILTOOL_BACKUP_REMOTE=r2:mailtool-backups
+# The r2 remote is defined entirely by env vars (no rclone.conf). The account
+# endpoint and the bucket-scoped API token come from the Secret Service.
+Environment=RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+# Absolute path: the systemd user session has no mise shims on PATH.
+ExecStart=%h/.local/bin/mailtool backup --keep 30
+# sync mirrors the local pruning to R2. --max-delete stops a fresh or emptied
+# local dir from wiping the remote copies (normally one delete per run).
+ExecStart=/bin/sh -ec '\
+  RCLONE_CONFIG_R2_ENDPOINT=$$(secret-tool lookup service cloudflare-r2 item endpoint); \
+  RCLONE_CONFIG_R2_ACCESS_KEY_ID=$$(secret-tool lookup service cloudflare-r2 item access-key-id); \
+  RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$$(secret-tool lookup service cloudflare-r2 item secret-access-key); \
+  export RCLONE_CONFIG_R2_ENDPOINT RCLONE_CONFIG_R2_ACCESS_KEY_ID RCLONE_CONFIG_R2_SECRET_ACCESS_KEY; \
+  exec rclone sync --max-delete 5 "$$MAILTOOL_BACKUP_DIR" "$$MAILTOOL_BACKUP_REMOTE"'

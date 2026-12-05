@@ -35,6 +35,14 @@ def default_db() -> Path:
     return Path(data).expanduser() / "mailtool" / "mailtool.db"
 
 
+
+def default_backup_dir() -> Path:
+    if "MAILTOOL_BACKUP_DIR" in os.environ:
+        return Path(os.environ["MAILTOOL_BACKUP_DIR"]).expanduser()
+    state = os.environ.get("XDG_STATE_HOME") or "~/.local/state"
+    return Path(state).expanduser() / "mailtool" / "backups"
+
+
 @dataclass
 class Config:
     maildir: Path

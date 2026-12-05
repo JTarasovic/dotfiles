@@ -5,8 +5,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import db, dmarc, maildir, senders, unsub
-from .config import Config, default_db, default_maildir
+from . import backup, db, dmarc, maildir, senders, unsub
+from .config import Config, default_backup_dir, default_db, default_maildir
 from .util import notify, parse_age
 
 
@@ -47,8 +47,13 @@ def cmd_senders(cfg: Config, args) -> int:
 
 def cmd_unsub(cfg: Config, args) -> int:
     conn = db.connect(cfg.db)
-    folders = _folders(cfg, args.folder)
+    if args.action in ("keep", "unkeep", "kept"):
+        return _unsub_keep_list(conn, args)
+    if args.keys:
+        print(f"mailtool: unsub {args.action} takes no arguments: {' '.join(args.keys)}", file=sys.stderr)
+        return 2
     if args.action == "check":
+        folders = _folders(cfg, args.folder)
         offenders = unsub.check(conn, folders, args.grace)
         print(unsub.render_check(offenders))
         if args.notify and offenders:
@@ -57,10 +62,41 @@ def cmd_unsub(cfg: Config, args) -> int:
                 ", ".join(o["sender"] or o["group_key"] for o in offenders[:3]),
             )
         return 0
+    # Archived mail has already been dealt with, so `run` looks at INBOX unless told otherwise.
+    names = args.folder or (None if args.all_folders else ["INBOX"])
     return unsub.run(
-        conn, cfg.maildir, folders, cfg.trash,
+        conn, cfg.maildir, _folders(cfg, names), cfg.trash,
         dry_run=args.dry_run, no_trash=args.no_trash, include_all=args.all,
+        show_kept=args.show_kept, list_format=args.format if args.list else None,
     )
+
+
+def _unsub_keep_list(conn, args) -> int:
+    if args.action == "kept":
+        print(unsub.render_kept(conn))
+        return 0
+    if not args.keys:
+        print(f"mailtool: unsub {args.action} needs at least one group key (list:<id>, from:<addr>)", file=sys.stderr)
+        return 2
+    keys = [unsub.normalize_key(k) for k in args.keys]
+    if args.action == "keep":
+        n = unsub.keep(conn, [(k, None) for k in keys])
+        print(f"kept {n} new, {len(keys) - n} already kept")
+    else:
+        n = unsub.unkeep(conn, keys)
+        print(f"removed {n} of {len(keys)} from the keep list")
+    return 0
+
+
+def cmd_backup(cfg: Config, args) -> int:
+    dest = (args.dest or default_backup_dir()).expanduser()
+    try:
+        path, pruned = backup.snapshot(cfg.db, dest, args.keep)
+    except FileNotFoundError as e:
+        print(f"mailtool: {e}", file=sys.stderr)
+        return 1
+    print(f"wrote {path}" + (f"; pruned {len(pruned)} old snapshot(s)" if pruned else ""))
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -101,15 +137,31 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--since", help="only mail newer than this (90d, 12w, 6m, 1y)")
     s.set_defaults(func=cmd_senders)
 
-    u = sub.add_parser("unsub", help="bulk unsubscribe (run) or find senders ignoring it (check)")
-    u.add_argument("action", nargs="?", choices=["run", "check"], default="run")
-    folder_opt(u)
+    u = sub.add_parser(
+        "unsub", help="bulk unsubscribe (run), find senders ignoring it (check), manage the keep list",
+        description="run: pick list mail to unsubscribe from (INBOX by default). check: senders still mailing "
+                    "after you unsubscribed. keep/unkeep KEY...: hide groups (list:<id> or from:<addr>) from "
+                    "run and check. kept: show the keep list.",
+    )
+    u.add_argument("action", nargs="?", choices=["run", "check", "keep", "unkeep", "kept"], default="run")
+    u.add_argument("keys", nargs="*", help="keep/unkeep: group keys, e.g. list:news.shop.com or from:a@b.com")
+    u.add_argument("-f", "--folder", action="append",
+                   help="folder to scan (repeatable; run: default INBOX; check: all but Trash/Junk/Sent/Drafts)")
+    u.add_argument("-A", "--all-folders", action="store_true", help="run: scan every folder, not just INBOX")
     u.add_argument("--dry-run", action="store_true", help="show what would happen, do nothing")
     u.add_argument("--no-trash", action="store_true", help="unsubscribe but keep the messages")
     u.add_argument("--all", action="store_true", help="also list groups without an unsubscribe link (trash only)")
+    u.add_argument("--show-kept", action="store_true", help="run: include groups on the keep list")
+    u.add_argument("--list", action="store_true", help="run: print every candidate group and exit (no picker)")
+    u.add_argument("--format", choices=["table", "json"], default="table", help="--list output format")
     u.add_argument("--grace", type=int, default=7, help="check: days to allow after unsubscribing (default 7)")
     u.add_argument("--notify", action="store_true", help="check: notify-send when offenders are found")
     u.set_defaults(func=cmd_unsub)
+
+    b = sub.add_parser("backup", help="snapshot the state DB to a dated file, pruning old ones")
+    b.add_argument("--dest", type=Path, help="directory for snapshots, created if missing (env MAILTOOL_BACKUP_DIR, default $XDG_STATE_HOME/mailtool/backups)")
+    b.add_argument("--keep", type=int, default=30, help="snapshots to keep (default 30; 0 keeps all)")
+    b.set_defaults(func=cmd_backup)
     return p
 
 

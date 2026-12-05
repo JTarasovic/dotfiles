@@ -2,7 +2,8 @@
 
 Only messages carrying List-Unsubscribe or List-Id are considered, so
 transactional mail from the same address (receipts, password resets) is
-never grouped in or trashed.
+never grouped in or trashed. Groups on the keep list (newsletters you want)
+are hidden from the picker and from `check`.
 """
 
 import json
@@ -74,6 +75,14 @@ def group_key(msg: Msg) -> str:
     return f"list:{lid}" if lid else f"from:{msg.sender[1]}"
 
 
+def normalize_key(value: str) -> str:
+    """`list:<id>` / `from:<addr>` as given; a bare address or List-Id gets its prefix."""
+    v = value.strip().lower()
+    if v.startswith(("list:", "from:")):
+        return v
+    return f"from:{v}" if "@" in v else f"list:{v.strip('<>')}"
+
+
 @dataclass
 class Group:
     key: str
@@ -85,6 +94,7 @@ class Group:
     unsub: Unsub = Unsub("none")
     unsub_date: datetime | None = None
     subjects: list[tuple[datetime, str]] = field(default_factory=list)
+    kept: bool = False
 
     @property
     def count(self) -> int:
@@ -99,7 +109,7 @@ class Group:
         return f"{who} [{self.list_id}]" if self.list_id else who
 
     def preview(self) -> str:
-        lines = [self.label, f"method: {self.unsub.method}"]
+        lines = [self.label, f"key:    {self.key}", f"method: {self.unsub.method}" + ("  (kept)" if self.kept else "")]
         if self.unsub.url:
             lines.append(f"url:    {self.unsub.url}")
         if self.unsub.mailto:
@@ -135,30 +145,96 @@ def collect_groups(msgs: Iterable[Msg], include_all: bool = False) -> list[Group
     return sorted(out, key=lambda g: (-g.count, g.key))
 
 
+# ── Keep list ────────────────────────────────────────────────────────────────
+
+
+def kept_keys(conn) -> set[str]:
+    return {r[0] for r in conn.execute("SELECT group_key FROM kept")}
+
+
+def keep(conn, items: Iterable[tuple[str, str | None]]) -> int:
+    """Add (group key, label) pairs; returns how many were new."""
+    now = int(time.time())
+    before = conn.total_changes
+    conn.executemany(
+        "INSERT INTO kept (group_key, label, kept_at) VALUES (?,?,?) ON CONFLICT(group_key) DO NOTHING",
+        [(k, label, now) for k, label in items],
+    )
+    conn.commit()
+    return conn.total_changes - before
+
+
+def unkeep(conn, keys: Iterable[str]) -> int:
+    before = conn.total_changes
+    conn.executemany("DELETE FROM kept WHERE group_key = ?", [(k,) for k in keys])
+    conn.commit()
+    return conn.total_changes - before
+
+
+def render_kept(conn) -> str:
+    rows = conn.execute("SELECT group_key, label, kept_at FROM kept ORDER BY kept_at DESC, group_key").fetchall()
+    if not rows:
+        return "Keep list is empty."
+    return table(
+        [[datetime.fromtimestamp(r["kept_at"]).strftime("%Y-%m-%d"), r["group_key"], r["label"] or ""] for r in rows],
+        ["kept", "group", "label"],
+        max_width=60,
+    )
+
+
+def render_list(groups: list[Group], fmt: str = "table") -> str:
+    """Every candidate group, for scripts and agents (no picker, no side effects)."""
+    if fmt == "json":
+        return json.dumps(
+            [
+                {
+                    "key": g.key, "label": g.label, "list_id": g.list_id, "senders": sorted(g.senders),
+                    "method": g.unsub.method, "url": g.unsub.url, "mailto": g.unsub.mailto,
+                    "count": g.count, "size": g.size, "newest": g.newest.isoformat() if g.newest else None,
+                    "kept": g.kept,
+                }
+                for g in groups
+            ],
+            indent=2,
+        )
+    return table(
+        [[g.unsub.method, g.count, human_size(g.size), fmt_date(g.newest), g.key + (" (kept)" if g.kept else ""), g.label]
+         for g in groups],
+        ["method", "msgs", "size", "newest", "key", "sender"],
+        max_width=60,
+    )
+
+
 # ── Selection ────────────────────────────────────────────────────────────────
 
 
 def _row(g: Group) -> str:
-    return f"{g.unsub.method:<9} {g.count:>5} {human_size(g.size):>7}  {fmt_date(g.newest)}  {g.label}"
+    kept = "  (kept)" if g.kept else ""
+    return f"{g.unsub.method:<9} {g.count:>5} {human_size(g.size):>7}  {fmt_date(g.newest)}  {g.label}{kept}"
 
 
-def pick_fzf(groups: list[Group]) -> list[Group]:
+Picked = tuple[str, list[Group]]  # ("unsub" | "keep", groups)
+
+
+def pick_fzf(groups: list[Group]) -> Picked:
     with tempfile.TemporaryDirectory(prefix="mailtool-") as tmp:
         for i, g in enumerate(groups):
             Path(tmp, str(i)).write_text(g.preview(), encoding="utf-8")
         lines = "\n".join(f"{i}\t{_row(g)}" for i, g in enumerate(groups))
         proc = subprocess.run(
             [
-                "fzf", "--multi", "--delimiter", "\t", "--with-nth", "2..",
-                "--header", "TAB to mark, ENTER to accept.  method  msgs  size  newest  sender",
+                "fzf", "--multi", "--delimiter", "\t", "--with-nth", "2..", "--expect", "ctrl-k",
+                "--header", "TAB mark, ENTER unsubscribe, CTRL-K keep (never show again)\nmethod  msgs  size  newest  sender",
                 "--preview", f"cat -- {shlex.quote(tmp)}/{{1}}",
                 "--preview-window", "down,40%,wrap",
             ],
             input=lines, stdout=subprocess.PIPE, text=True, check=False,
         )
     if proc.returncode != 0:
-        return []
-    return [groups[int(line.split("\t", 1)[0])] for line in proc.stdout.splitlines() if line]
+        return "unsub", []
+    key, *lines = proc.stdout.splitlines()
+    chosen = [groups[int(line.split("\t", 1)[0])] for line in lines if line]
+    return ("keep" if key == "ctrl-k" else "unsub"), chosen
 
 
 def _parse_selection(text: str, n: int) -> list[int]:
@@ -171,17 +247,24 @@ def _parse_selection(text: str, n: int) -> list[int]:
     return picked
 
 
-def pick_prompt(groups: list[Group]) -> list[Group]:
+def pick_prompt(groups: list[Group]) -> Picked:
     print(table([[i + 1, _row(g)] for i, g in enumerate(groups)], ["#", "method    msgs    size  newest      sender"], max_width=120))
     try:
-        idx = _parse_selection(input("Select (e.g. 1 3 5-7, empty to quit): "), len(groups))
+        text = input("Unsubscribe (e.g. 1 3 5-7), k <same> to keep, empty to quit: ").strip()
+    except EOFError:
+        return "unsub", []
+    action = "unsub"
+    if text[:2].lower() == "k ":
+        action, text = "keep", text[2:]
+    try:
+        idx = _parse_selection(text, len(groups))
     except ValueError:
         print("bad selection", file=sys.stderr)
-        return []
-    return [groups[i] for i in idx]
+        return action, []
+    return action, [groups[i] for i in idx]
 
 
-def pick(groups: list[Group]) -> list[Group]:
+def pick(groups: list[Group]) -> Picked:
     return pick_fzf(groups) if shutil.which("fzf") else pick_prompt(groups)
 
 
@@ -235,7 +318,8 @@ def describe(g: Group, trash: maildir.Folder | None) -> str:
     return f"{g.label}\n    {action}\n    {dest}"
 
 
-def execute(conn, groups: list[Group], trash: maildir.Folder | None, actions: Actions, out=sys.stdout) -> list[dict]:
+def execute(conn, groups: list[Group], trash: maildir.Folder | None, actions: Actions, out=None) -> list[dict]:
+    out = out or sys.stdout
     results = []
     web_opened = 0
 
@@ -301,19 +385,42 @@ def run(
     dry_run: bool = False,
     no_trash: bool = False,
     include_all: bool = False,
-    picker: Callable[[list[Group]], list[Group]] = pick,
+    show_kept: bool = False,
+    list_format: str | None = None,
+    picker: Callable[[list[Group]], Picked] = pick,
     confirm: Callable[[str], bool] = _ask,
     actions: Actions | None = None,
-    out=sys.stdout,
+    out=None,
 ) -> int:
-    groups = collect_groups(maildir.iter_messages(folders), include_all)
+    out = out or sys.stdout
+    kept = kept_keys(conn)
+    groups = []
+    for g in collect_groups(maildir.iter_messages(folders), include_all):
+        g.kept = g.key in kept
+        if show_kept or not g.kept:
+            groups.append(g)
+    if list_format:
+        print(render_list(groups, list_format), file=out)
+        return 0
     if not groups:
         print("No list mail found.", file=out)
         return 0
     trash = None if no_trash else maildir.resolve(root, trash_name)
-    chosen = picker(groups)
-    if not chosen:
-        return 0
+    while True:
+        action, chosen = picker(groups)
+        if not chosen:
+            return 0
+        if action != "keep":
+            break
+        if dry_run:
+            print("\n".join(f"would keep {g.key}" for g in chosen), file=out)
+        else:
+            keep(conn, [(g.key, g.label) for g in chosen])
+            print("\n".join(f"kept {g.key}" for g in chosen), file=out)
+        done = {g.key for g in chosen}
+        groups = [g for g in groups if g.key not in done]
+        if not groups:
+            return 0
     print("\n".join(describe(g, trash) for g in chosen), file=out)
     if dry_run:
         print("\n(dry run: nothing done)", file=out)
@@ -334,6 +441,8 @@ def check(conn, folders: list[maildir.Folder], grace_days: int = 7) -> list[dict
             "SELECT group_key, MAX(unsubscribed_at) AS at FROM unsubscribes WHERE method != 'none' GROUP BY group_key"
         )
     }
+    for key in kept_keys(conn):
+        since.pop(key, None)
     if not since:
         return []
     offenders: dict[str, dict] = {}
