@@ -10,11 +10,14 @@
 
 - [ ] Choose where account data (usernames, From addresses, account names) comes from at `chezmoi init`. Options:
   - Interactive `promptStringOnce`: stored in `~/.config/chezmoi/chezmoi.toml` and never committed
-  - LastPass (`lastpass`), already used for the feed and weather secrets
-  - pass / `secret-tool` through `output`
+  - The private sops store (`~/.local/share/secrets`), read at init through `output "sops" ...`
   - A git-ignored local `.chezmoidata` file
 - [ ] Template both files from one `data.mail.accounts` list so they can't drift (both are currently duplicated by hand), and move `isyncrc` under `private_`.
-- [ ] Passwords: keep the Secret Service as the runtime source (`PassCmd` / `*-cred-cmd`), but seed it at init from the chosen store with a `run_once` `secret-tool store` script, or document the manual bootstrap.
+- [ ] Passwords: add both accounts to the `keyring` list in `personal.yaml` (attributes `service: aerc`, `account: <account>`) so `run_onchange_after_secrets-seed` seeds them.
+
+## Credentials
+
+- [ ] Parked until a new YubiKey arrives: [docs/plans/credentials.md](docs/plans/credentials.md)
 
 ## Mail filters
 

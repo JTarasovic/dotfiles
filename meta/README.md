@@ -7,6 +7,7 @@ projects, dev tooling and notes. `.chezmoiignore` excludes `meta/` and
 | Path | What |
 |---|---|
 | [`mail/`](mail/README.md) | `mailtool`: DMARC reports, sender stats and bulk unsubscribe for the mbsync Maildir |
+| `docs/plans/` | Multi-step plans that have been parked or are in progress, each with a status line at the top |
 | `scripts/` | Repo lint tooling: `lint-shell.sh`, run by pre-commit (`.pre-commit-config.yaml`), and `claude-stop-lint.sh`, run by the Claude Code Stop hook (`.claude/settings.json`) |
 | `TODO.md` | Repo TODO list |
 
