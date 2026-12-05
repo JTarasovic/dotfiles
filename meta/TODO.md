@@ -46,7 +46,6 @@ Runbox filters can only be edited in the web Manager, which is painful. There's 
 
 The aggregate reports (2022-02 to 2026-11) show legitimate mail passing through Runbox, plus a few failures: spoofs (a Gmail sender on 2023-08-29 and 2026-11-21, an M365 tenant on 2025-08-25), forwarding gateways, and Grafana/SendGrid. The volume is too low for a `pct` ramp to show anything.
 
-- [ ] Ask anyone else with an address on the domain whether they sent from Gmail on 2023-08-29 or 2026-11-21.
 - [ ] In the `_dmarc` TXT record, change `p=none` to `p=quarantine` (keep `rua`/`ruf`).
 - [ ] After a month or two of clean `mailtool dmarc report --failures`, change to `p=reject`.
 
@@ -54,5 +53,6 @@ The aggregate reports (2022-02 to 2026-11) show legitimate mail passing through 
 
 `mailtool backup` and `meta/mail/systemd/mailtool-backup.{service,timer}` are written: a daily snapshot to `~/.local/state/mailtool/backups`, keeping 30, then `rclone sync` to Cloudflare R2 (free tier). Runbox Files was ruled out: see [docs/plans/mail-provider.md](docs/plans/mail-provider.md).
 
-- [ ] Cloudflare: enable R2, create the `mailtool-backups` bucket and a bucket-scoped Object Read & Write token
-- [ ] Store the endpoint and keys in the Secret Service (and `personal.yaml`), then link, enable and test-run the timer (`meta/mail/README.md`, Backup)
+- [x] Cloudflare: enable R2, create the `mailtool-backups` bucket and a bucket-scoped Object Read & Write token
+- [x] Store the endpoint and keys in the Secret Service, then link, enable and test-run the timer (`meta/mail/README.md`, Backup). First sync 2026-12-05.
+- [ ] Add the three `cloudflare-r2` items to the `keyring` list in `personal.yaml` once it exists (see [Credentials plan](docs/plans/credentials.md)); until then the Secret Service is the only copy of the token
