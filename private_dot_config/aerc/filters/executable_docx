@@ -1,0 +1,50 @@
+#!/usr/bin/python3
+"""aerc filter: render a .docx attachment read from stdin as plain text.
+
+Stdlib only, so it needs no extra packages. System python on purpose: aerc
+started from the desktop doesn't see mise's python.
+"""
+import io
+import sys
+import xml.etree.ElementTree as ET
+import zipfile
+
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def para_text(p):
+    out = []
+    for el in p.iter():
+        if el.tag == W + "t":
+            out.append(el.text or "")
+        elif el.tag == W + "tab":
+            out.append("\t")
+        elif el.tag in (W + "br", W + "cr"):
+            out.append("\n")
+    return "".join(out)
+
+
+def main():
+    try:
+        doc = zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
+        root = ET.fromstring(doc.read("word/document.xml"))
+    except (zipfile.BadZipFile, KeyError, ET.ParseError) as e:
+        sys.exit(f"docx: cannot read document: {e}")
+
+    for block in root.find(W + "body"):
+        if block.tag == W + "tbl":
+            for row in block.iter(W + "tr"):
+                cells = (
+                    " ".join(para_text(p) for p in cell.iter(W + "p"))
+                    for cell in row.findall(W + "tc")
+                )
+                print(" | ".join(cells))
+            print()
+        else:
+            # plain paragraphs, plus those wrapped in content controls (w:sdt)
+            for p in block.iter(W + "p"):
+                print(para_text(p))
+
+
+if __name__ == "__main__":
+    main()
