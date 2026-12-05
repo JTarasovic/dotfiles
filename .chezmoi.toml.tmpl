@@ -1,22 +1,6 @@
 {{- $email := promptStringOnce . "email" "email" -}}
 {{- $fullname := promptStringOnce . "fullname" "full name" -}}
 
-{{- /* LastPass-backed data; empty when lpass isn't installed. */ -}}
-{{- $reddit_url := dig "feed" "reddit_url" "" . -}}
-{{- $reddit_username := dig "feed" "reddit_username" "" . -}}
-{{- $openweathermap_api_key := dig "openweathermap" "api_key" "" . -}}
-{{- if lookPath "lpass" -}}
-{{-   if not $reddit_url -}}
-{{-     $reddit_url = (index (lastpass "reddit_private_feed") 0).url -}}
-{{-   end -}}
-{{-   if not $reddit_username -}}
-{{-     $reddit_username = (index (lastpass "reddit_private_feed") 0).username -}}
-{{-   end -}}
-{{-   if not $openweathermap_api_key -}}
-{{-     $openweathermap_api_key = (index (lastpass "openweathermap_api_key") 0).password -}}
-{{-   end -}}
-{{- end -}}
-
 {{- /* Keeps a non-default source dir (`chezmoi init --source <dir>`) across re-inits. */}}
 sourceDir = {{ .chezmoi.sourceDir | quote }}
 
@@ -36,12 +20,6 @@ args = ["-NoLogo", "-NoProfile", "-NonInteractive"]
 email = {{ $email | quote }}
 fullname = {{ $fullname | quote }}
 
-[data.feed]
-reddit_username = {{ $reddit_username | quote }}
-reddit_url = {{ $reddit_url | quote }}
-
-[data.openweathermap]
-api_key = {{ $openweathermap_api_key | quote }}
 {{- if eq .chezmoi.os "windows" }}
 
 # Resolved here (one pwsh launch per init, not per apply): Documents may be

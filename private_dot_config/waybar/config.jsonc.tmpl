@@ -93,7 +93,7 @@
       "tooltip": false
     },
     "custom/weather": {
-      "exec": "OWM_API_KEY={{ .openweathermap.api_key }} {{ joinPath $scripts "weather" }} 4377664",
+      "exec": "{{ joinPath $scripts "weather" }} 4377664",
       "return-type": "json",
       "interval": 900,
       "on-click": "uwsm app -- firefox-developer-edition --new-tab https://openweathermap.org/city/4377664"

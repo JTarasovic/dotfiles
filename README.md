@@ -187,7 +187,11 @@ Leader: `<Space>` · LocalLeader: `\`
 
 ## Secrets
 
-Secrets are injected from LastPass at `chezmoi init` time via `lpass`. If `lpass` is not in PATH, values default to empty strings. Affected: Reddit feed URL/username, OpenWeatherMap API key.
+Secrets live outside this public repo, in a private sops repo cloned to `~/.local/share/secrets` (`personal.yaml`), encrypted to YubiKeys (touch), the TPM (PIN) and an offline backup age key. The hardware setup isn't finished yet: see `meta/docs/plans/credentials.md`. Nothing secret is rendered into dotfiles or `chezmoi.toml`.
+
+- **Unattended consumers** (mbsync, aerc, the waybar weather module) read the Secret Service with `secret-tool lookup`. `.chezmoiscripts/linux/run_onchange_after_secrets-seed.sh.tmpl` fills it from the `keyring` list in `personal.yaml`, re-running only when that file changes. It renders empty until the file exists, so the first apply on a new machine seeds nothing.
+- **Interactive tools** get secrets through `with-secret VAR[,VAR] -- cmd`, which decrypts the `env` map of `personal.yaml` into that one process only.
+- Don't export tokens from shell startup files; agents inherit the environment.
 
 ## Template Rendering
 

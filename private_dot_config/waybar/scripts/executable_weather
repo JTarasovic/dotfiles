@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
 #
 # Waybar custom module: current weather from OpenWeatherMap.
-# usage: OWM_API_KEY=... weather CITY_ID
+# usage: weather CITY_ID
+#
+# The API key comes from the Secret Service at runtime (seeded from sops by
+# run_onchange_after_secrets-seed); OWM_API_KEY overrides it for testing.
 
 set -euo pipefail
 
 city=${1:?usage: weather CITY_ID}
-url="https://api.openweathermap.org/data/2.5/weather?id=${city}&units=imperial&appid=${OWM_API_KEY:?}"
+key=${OWM_API_KEY:-$(secret-tool lookup service openweathermap 2>/dev/null || true)}
 
-if ! data=$(curl -fsS --max-time 10 "$url"); then
+if [[ -z $key ]]; then
+    echo '{"text":"󰖐 ?","tooltip":"no OpenWeatherMap key in the keyring (service=openweathermap)","class":"error"}'
+    exit 0
+fi
+
+# Pass the URL via curl's config on stdin so the key isn't in argv (ps).
+if ! data=$(curl -fsS --max-time 10 --config - <<< "url = \"https://api.openweathermap.org/data/2.5/weather?id=${city}&units=imperial&appid=${key}\""); then
     echo '{"text":"󰖐 ?","tooltip":"weather unavailable","class":"error"}'
     exit 0
 fi
